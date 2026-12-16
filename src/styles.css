@@ -31,6 +31,8 @@
 }
 
 * { box-sizing: border-box; }
+/* iPhone: sin zoom con doble toque (se conserva el pellizco para ampliar) ni agrandar el texto al girar. */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
   background:
@@ -325,3 +327,25 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
   border: 2px solid var(--accent); border-radius: 8px; box-shadow: 0 0 0 999px rgb(0 0 0 / 0.35);
 }
 .scanner-msg { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 0.9rem; }
+
+/* Safari en iPhone amplía la pantalla al tocar un campo con letra de menos de 16 px: en pantallas táctiles se usa 16 px. */
+@media (pointer: coarse) {
+  input, select, textarea, .edit-fields input, .edit-fields select { font-size: 16px; }
+}
+
+/* Información bajo demanda: un botón «i» discreto que abre una hoja inferior. */
+.info-btn {
+  display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; padding: 0; margin-left: 0.35rem;
+  border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--muted);
+  font: 600 0.72rem/1 var(--font-body); font-style: italic; cursor: pointer; vertical-align: middle; flex-shrink: 0;
+}
+.info-btn:hover { color: var(--text); border-color: var(--muted); }
+.info-link { font: inherit; font-size: 0.8rem; color: var(--muted); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.info-backdrop { position: fixed; inset: 0; z-index: 100; background: rgb(0 0 0 / 0.45); display: flex; align-items: flex-end; justify-content: center; }
+.info-sheet {
+  width: min(560px, 100%); max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem;
+  background: var(--surface-solid); border: 1px solid var(--border); border-bottom: none; border-radius: 16px 16px 0 0;
+  padding: 1rem 1.1rem calc(1rem + env(safe-area-inset-bottom)); font-size: 0.92rem; box-shadow: 0 -8px 30px rgb(0 0 0 / 0.4);
+}
+.info-body { display: flex; flex-direction: column; gap: 0.5rem; color: var(--text); }
+.info-body p { margin: 0; }

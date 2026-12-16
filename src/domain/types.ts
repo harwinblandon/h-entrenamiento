@@ -313,6 +313,28 @@ export interface FoodLog {
   createdAt: string
 }
 
+/** Un alimento dentro de una receta o comida guardada: lo mismo que un registro, sin fecha ni comida. */
+export type RecipeItem = Omit<FoodLog, 'id' | 'profileId' | 'date' | 'createdAt' | 'meal'>
+
+/**
+ * Receta propia (se cocina una vez y se registra por porciones o por gramos del plato) o comida
+ * guardada (un grupo de alimentos que se repite seguido y se agrega de una vez).
+ */
+export interface Recipe {
+  id: string
+  profileId: string
+  kind: 'recipe' | 'meal'
+  name: string
+  /** Ingredientes, idealmente pesados en crudo. */
+  items: RecipeItem[]
+  /** Solo recetas: cuántas porciones salen. */
+  portions?: number
+  /** Solo recetas: peso total ya cocido (olla llena menos olla vacía), para registrar por gramos servidos. */
+  cookedG?: number
+  createdAt: string
+  updatedAt: string
+}
+
 /** Datos de un producto empacado tomados de su tabla nutricional. */
 export interface FoodLabel {
   name: string

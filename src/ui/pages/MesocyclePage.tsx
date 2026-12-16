@@ -14,6 +14,7 @@ import {
 import { evaluateSafety } from '../../domain/safety'
 import type { Muscle, Plan, Profile } from '../../domain/types'
 import { useActiveProfile } from '../activeProfile'
+import { Info } from '../components/Info'
 
 const TREND: Record<ExerciseTrend, { label: string; badge: string }> = {
   progressed: { label: 'Progresó', badge: 'accent' },
@@ -193,14 +194,19 @@ function Review({ plan, profile, review }: { plan: Plan; profile: Profile; revie
 
         <div className="stack">
           <div className="card stack-sm">
-            <h2>Ejercicios</h2>
+            <h2>
+              Ejercicios
+              <Info title="Cambios de ejercicios">
+                <p>Los ejercicios que progresaron se conservan para no romper la comparación de cargas.</p>
+                <p>Si hay ejercicios sin progreso pero mucha fatiga, lo más probable es que se deba a ella: se mantienen.</p>
+              </Info>
+            </h2>
             {review.swaps.length === 0 && (
               <p className="muted">Ningún ejercicio estancado ni con dolor: se mantienen los que progresaron.</p>
             )}
             {review.swaps.length > 0 && recommendedSwaps.length === 0 && !showAllSwaps && (
               <p className="muted" style={{ margin: 0 }}>
-                {review.swaps.length} ejercicios sin progreso, pero con la fatiga actual lo más probable es que se deba a ella:
-                se mantienen. Si aun así quieres cambiar alguno, despliega la lista.
+                {review.swaps.length} sin progreso, probablemente por fatiga: se mantienen.
               </p>
             )}
             {visibleSwaps.map((s) => (
@@ -222,7 +228,6 @@ function Review({ plan, profile, review }: { plan: Plan; profile: Profile; revie
                 {showAllSwaps ? 'Ver solo los recomendados' : `Ver los ${review.swaps.length - recommendedSwaps.length} que se mantienen`}
               </button>
             )}
-            <small>Los ejercicios que progresaron se conservan para no romper la comparación de cargas.</small>
           </div>
 
           <div className="card stack-sm">

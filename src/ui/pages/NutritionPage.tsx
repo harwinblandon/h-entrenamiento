@@ -8,6 +8,7 @@ import { WEIGHINS_TO_CONFIRM, weightStatus, type WeightStatus } from '../../doma
 import type { Goal } from '../../domain/types'
 import { useActiveProfile } from '../activeProfile'
 import { Explanations } from '../components/Explanations'
+import { Info } from '../components/Info'
 import { FoodDiary } from './FoodDiary'
 
 const TAB_KEY = 'nutrition.tab'
@@ -132,7 +133,7 @@ export function NutritionPage() {
         ))}
 
       {tab === 'targets' && (
-        <div className="cols-2">
+        <div className="stack">
           <div className="stack">
             <div className="card grid-tight">
               <div className="stat">
@@ -194,24 +195,21 @@ export function NutritionPage() {
               </div>
             </div>
 
-            <div className="card stack-sm">
-              <h2>Cómo aplicarlo</h2>
+          </div>
+
+          <div className="row" style={{ gap: '1.2rem' }}>
+            <Info label="Cómo aplicarlo" title="Cómo aplicarlo">
               <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
                 <li>{n.mealsNote}.</li>
                 <li>Pésate en ayunas cada mañana y fíjate en el promedio semanal, nunca en un dato aislado.</li>
-                <li>Pesa los alimentos siempre del mismo modo (crudos o cocidos) para que los registros sean consistentes.</li>
+                <li>Pesa los alimentos en crudo siempre que puedas, y siempre del mismo modo.</li>
                 <li>Mantén las calorías al menos 2 semanas antes de juzgar si funcionan.</li>
               </ul>
-            </div>
-            <p className="muted" style={{ fontSize: '0.85rem' }}>
-              Punto de partida estimado, no una prescripción exacta. En esta fase tú te encargas de cumplirlo; la app ajustará las calorías
-              en una fase posterior según la evolución real del peso y la cintura.
-            </p>
-          </div>
-
-          <div className="card stack-sm">
-            <h2>De dónde salen estos números</h2>
-            <Explanations items={n.explanations} />
+              <p className="muted">Punto de partida estimado, no una prescripción exacta.</p>
+            </Info>
+            <Info label="De dónde salen estos números" title="De dónde salen estos números">
+              <Explanations items={n.explanations} />
+            </Info>
           </div>
         </div>
       )}

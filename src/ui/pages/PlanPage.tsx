@@ -13,6 +13,7 @@ import type { MuscleVolume, Plan, PlannedExercise, PlannedSession, Profile } fro
 import { MUSCLES } from '../../domain/types'
 import { useActiveProfile } from '../activeProfile'
 import { ExerciseIllustration } from '../components/ExerciseIllustration'
+import { Info } from '../components/Info'
 import { ConfidenceBadge, Explanations } from '../components/Explanations'
 import { PlanChangesAlert, regeneratePlan } from '../components/PlanChangesAlert'
 
@@ -82,10 +83,6 @@ function VolumeTable({ plan }: { plan: Plan }) {
           })}
         </tbody>
       </table>
-      <p className="muted" style={{ fontSize: '0.8rem', marginTop: '0.5rem' }}>
-        Series efectivas = directas + 0.5 × indirectas. Los calentamientos no cuentan. Cada barra se mide contra el
-        objetivo de ese músculo: llena significa objetivo cumplido. Es lo que el plan prescribe, no lo que has entrenado.
-      </p>
     </div>
   )
 }
@@ -100,31 +97,35 @@ const LEVEL: Record<Finding['level'], { badge: string; label: string }> = {
 function PlanReviewPanel({ findings }: { findings: Finding[] }) {
   return (
     <div className="card stack-sm">
-      <div className="spread">
-        <h2 style={{ margin: 0 }}>Revisión basada en evidencia</h2>
-        <small>Recomendaciones, no reglas: tú decides.</small>
-      </div>
+      <h2 style={{ margin: 0 }}>
+        Revisión basada en evidencia
+        <Info title="Revisión basada en evidencia">
+          <p>Recomendaciones, no reglas: tú decides. Toca la «i» de cada punto para ver el detalle y la fuente.</p>
+        </Info>
+      </h2>
       <ul className="findings">
         {findings.map((f) => (
           <li key={f.id}>
             <span className={`badge ${LEVEL[f.level].badge}`}>{LEVEL[f.level].label}</span>
             <div>
-              <div className="row" style={{ gap: '0.4rem' }}>
-                <strong>{f.title}</strong>
-                <ConfidenceBadge level={f.confidence} />
-              </div>
-              <p style={{ margin: '0.15rem 0 0', fontSize: '0.9rem' }}>{f.text}</p>
-              {f.sourceIds.length > 0 && (
-                <small>
-                  Fuente:{' '}
-                  {f.sourceIds.map((id, i) => (
-                    <span key={id}>
-                      {i > 0 && '; '}
-                      <Link to={`/evidencia#${id}`}>{getSource(id)?.citation.split('.')[0] ?? id}</Link>
-                    </span>
-                  ))}
-                </small>
-              )}
+              <strong>{f.title}</strong>
+              <Info title={f.title}>
+                <p>{f.text}</p>
+                <div>
+                  <ConfidenceBadge level={f.confidence} />
+                </div>
+                {f.sourceIds.length > 0 && (
+                  <small>
+                    Fuente:{' '}
+                    {f.sourceIds.map((id, i) => (
+                      <span key={id}>
+                        {i > 0 && '; '}
+                        <Link to={`/evidencia#${id}`}>{getSource(id)?.citation.split('.')[0] ?? id}</Link>
+                      </span>
+                    ))}
+                  </small>
+                )}
+              </Info>
             </div>
           </li>
         ))}
@@ -264,8 +265,11 @@ function PlanView({ plan, profile, editing }: { plan: Plan; profile: Profile; ed
   const banner =
     plan.kind === 'deload' ? (
       <div className="alert info">
-        <strong>Semana de descarga.</strong> Mismos ejercicios con ~40 % menos series, ~90 % de la carga y RIR 3–5. Al
-        terminarla empieza el siguiente mesociclo, ya preparado.
+        <strong>Semana de descarga</strong>
+        <Info title="Semana de descarga">
+          <p>Mismos ejercicios con ~40 % menos series, ~90 % de la carga y RIR 3–5.</p>
+          <p>Al terminarla empieza el siguiente mesociclo, ya preparado.</p>
+        </Info>
       </div>
     ) : plan.adjustments?.length ? (
       <div className="alert info">
@@ -539,18 +543,22 @@ function PlanView({ plan, profile, editing }: { plan: Plan; profile: Profile; ed
         )}
       </div>
 
-      <div className="cols-2">
+      <div>
         <div className="card stack-sm">
-          <h2>Volumen semanal por músculo</h2>
+          <h2>
+            Volumen semanal por músculo
+            <Info title="Volumen semanal">
+              <p>Series efectivas = directas + 0.5 × indirectas. Los calentamientos no cuentan.</p>
+              <p>Cada barra se mide contra el objetivo de ese músculo: llena significa objetivo cumplido. Es lo que el plan prescribe, no lo que has entrenado.</p>
+            </Info>
+          </h2>
           <VolumeTable plan={plan} />
+          {plan.explanations.length > 0 && (
+            <Info label="¿Por qué este plan?" title="¿Por qué este plan?">
+              <Explanations items={plan.explanations} />
+            </Info>
+          )}
         </div>
-
-        {plan.explanations.length > 0 && (
-          <div className="card stack-sm">
-            <h2>¿Por qué este plan?</h2>
-            <Explanations items={plan.explanations} />
-          </div>
-        )}
       </div>
     </div>
   )
@@ -652,9 +660,9 @@ export function PlanPage() {
       </div>
 
       {editing && (
-        <div className="alert info">
-          Estás editando el plan. Los cambios se guardan al instante y la revisión de abajo se actualiza mientras editas.
-        </div>
+        <p className="muted" style={{ fontSize: '0.85rem', margin: 0 }}>
+          Editando · los cambios se guardan al instante.
+        </p>
       )}
 
       {!safety.canGenerate && (

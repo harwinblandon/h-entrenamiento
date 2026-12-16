@@ -21,6 +21,7 @@ import type { LoggedExercise, LoggedSet, Plan, Profile, Technique, WorkoutLog } 
 import { useActiveProfile } from '../activeProfile'
 import { CycleComplete } from '../components/CycleComplete'
 import { ExerciseIllustration } from '../components/ExerciseIllustration'
+import { Info } from '../components/Info'
 import { RestTimer, type TimerState } from '../components/RestTimer'
 import { loadTimerPrefs, unlockAudio } from '../sound'
 import { useWakeLock } from '../useWakeLock'
@@ -187,7 +188,7 @@ function ExerciseCard({
 
         {warmups.length > 0 && entry.sets.length === 0 && (
           <div>
-            <strong style={{ fontSize: '0.88rem' }}>Calentamiento (no cuenta como serie efectiva)</strong>
+            <strong style={{ fontSize: '0.88rem' }}>Calentamiento</strong>
             <div className="muted" style={{ fontSize: '0.88rem' }}>
               {warmups.map((w, i) => (
                 <span key={i}>
@@ -199,11 +200,16 @@ function ExerciseCard({
           </div>
         )}
 
-        <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.88rem' }} className="muted">
-          {ex.cues.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ul>
+        {ex.cues.length > 0 && (
+          <Info label="Técnica" title={ex.name}>
+            <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
+              {ex.cues.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+            {warmups.length > 0 && <p className="muted">El calentamiento no cuenta como serie efectiva.</p>}
+          </Info>
+        )}
         <ExerciseIllustration key={ex.id} exerciseId={ex.id} exerciseName={ex.name} />
 
         {entry.substitutedFrom && <small>Sustituye a: {getExercise(entry.substitutedFrom).name}</small>}
@@ -311,7 +317,12 @@ function Summary({ log, history, onClose }: { log: WorkoutLog; history: WorkoutL
           </table>
         </div>
         <div className="card stack-sm">
-          <h2>Rendimiento frente a la vez anterior</h2>
+          <h2>
+            Frente a la vez anterior
+            <Info title="Cómo se compara">
+              <p>Comparación por 1RM estimado ajustado por RIR; solo cuentan series con técnica estable.</p>
+            </Info>
+          </h2>
           {s.progressed.length === 0 && s.regressed.length === 0 && (
             <p className="muted">Sin comparación todavía: se necesitan al menos dos exposiciones a cada ejercicio.</p>
           )}
@@ -325,7 +336,6 @@ function Summary({ log, history, onClose }: { log: WorkoutLog; history: WorkoutL
               <span className="badge warn">Por debajo</span> {s.regressed.join(', ')}
             </p>
           )}
-          <small>Comparación por 1RM estimado ajustado por RIR; solo cuentan series con técnica estable.</small>
         </div>
       </div>
       <button className="btn primary" onClick={onClose}>
@@ -392,20 +402,25 @@ function GuidedSession({
           {done}/{planned} series
         </span>
       </div>
-      <div className="alert info" style={{ fontSize: '0.88rem' }}>
-        {log.readiness === 'reduced' && (
-          <>
-            <strong>Sesión ajustada:</strong> un tercio menos de series y una repetición más en reserva.{' '}
-          </>
-        )}
-        <strong>Objetivo de hoy:</strong>{' '}
+      <p className="muted" style={{ fontSize: '0.88rem', margin: 0 }}>
+        {log.readiness === 'reduced' && 'Sesión ajustada · '}
         {log.deload
-          ? 'recuperar: cargas cómodas, menos series y lejos del fallo (RIR 3–5).'
+          ? 'Hoy: recuperar, lejos del fallo (RIR 3–5).'
           : log.week === 1
-          ? 'encontrar cargas con ~3 repeticiones en reserva y técnica impecable.'
-          : `acumular series de calidad en ${log.entries[0] ? fmtRir(log.entries[0].rirTarget) : 'el RIR indicado'} y superar la sesión anterior en repeticiones o carga.`}{' '}
-        Registra cada serie para recibir la sugerencia de la siguiente.
-      </div>
+          ? 'Hoy: encontrar cargas con ~3 repeticiones en reserva.'
+          : `Hoy: superar la sesión anterior en ${log.entries[0] ? fmtRir(log.entries[0].rirTarget) : 'el RIR indicado'}.`}
+        <Info title="Objetivo de hoy">
+          {log.readiness === 'reduced' && <p>Sesión ajustada: un tercio menos de series y una repetición más en reserva.</p>}
+          <p>
+            {log.deload
+              ? 'Recuperar: cargas cómodas, menos series y lejos del fallo (RIR 3–5).'
+              : log.week === 1
+              ? 'Encontrar cargas con ~3 repeticiones en reserva y técnica impecable.'
+              : `Acumular series de calidad en ${log.entries[0] ? fmtRir(log.entries[0].rirTarget) : 'el RIR indicado'} y superar la sesión anterior en repeticiones o carga.`}
+          </p>
+          <p>Registra cada serie para recibir la sugerencia de la siguiente.</p>
+        </Info>
+      </p>
 
       {log.entries.map((_, i) => (
         <ExerciseCard
@@ -532,7 +547,12 @@ function SessionPicker({ plan, next, profileId }: { plan: Plan; next: NextSessio
       </div>
 
       <div className="stack-sm">
-        <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>Elige la sesión de hoy</span>
+        <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>
+          Elige la sesión de hoy
+          <Info title="Elegir la sesión">
+            <p>Si entrenaste algo fuera de la app, elige la sesión que deje descansar esos músculos.</p>
+          </Info>
+        </span>
         <div className="session-options">
           {plan.sessions.map((s, i) => {
             const isDone = next.done.includes(i)
@@ -559,19 +579,26 @@ function SessionPicker({ plan, next, profileId }: { plan: Plan; next: NextSessio
           })}
         </div>
         {selected === next.sessionIndex && <small>Sugerida: {next.reason}</small>}
-        <small>
-          Si entrenaste algo fuera de la app, elige la sesión que deje descansar esos músculos.
-        </small>
       </div>
 
       {deload ? (
         <div className="alert info">
-          <strong>Semana de descarga.</strong> Menos series, cargas cómodas (~90 %) y lejos del fallo (RIR 3–5). El objetivo es
-          recuperar, no progresar.
+          <strong>Semana de descarga</strong>
+          <Info title="Semana de descarga">
+            <p>Menos series, cargas cómodas (~90 %) y lejos del fallo (RIR 3–5). El objetivo es recuperar, no progresar.</p>
+          </Info>
         </div>
       ) : (
         <div className="stack-sm">
-          <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>¿Cómo llegas hoy?</span>
+          <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>
+            ¿Cómo llegas hoy?
+            <Info title="¿Cómo llegas hoy?">
+              <p>
+                Si llegas con cansancio, poco sueño, estrés o síntomas (por ejemplo del ciclo menstrual), elige «Con menos energía»: harás un
+                tercio menos de series y te quedarás una repetición más lejos del fallo. Entrenar así sigue sumando.
+              </p>
+            </Info>
+          </span>
           <div className="chips">
             <button type="button" className={`chip ${readiness === 'normal' ? 'on' : ''}`} aria-pressed={readiness === 'normal'} onClick={() => setReadiness('normal')}>
               Bien
@@ -580,11 +607,7 @@ function SessionPicker({ plan, next, profileId }: { plan: Plan; next: NextSessio
               Con menos energía
             </button>
           </div>
-          <small>
-            {readiness === 'reduced'
-              ? 'Cansancio, poco sueño, estrés o síntomas (por ejemplo del ciclo menstrual): hoy harás un tercio menos de series y te quedarás una repetición más lejos del fallo. Entrenar así sigue sumando.'
-              : 'Si llegas con cansancio, poco sueño, estrés o síntomas, elige «Con menos energía» y la sesión se ajusta.'}
-          </small>
+          {readiness === 'reduced' && <small>Un tercio menos de series y una repetición más en reserva.</small>}
         </div>
       )}
 

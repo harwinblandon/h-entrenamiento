@@ -11,6 +11,7 @@ import { APP_NAME, LOGO_URL } from '../../brand'
 import { useActiveProfile } from '../activeProfile'
 import { useSync } from '../sync'
 import { BackupReminder } from '../components/BackupReminder'
+import { Info } from '../components/Info'
 import { CycleComplete } from '../components/CycleComplete'
 import { PlanChangesAlert } from '../components/PlanChangesAlert'
 
@@ -128,9 +129,11 @@ function ActivityCard({ profile, logs }: { profile: Profile; logs: BodyLog[] }) 
         <span style={{ width: `${pct}%` }} />
       </div>
       <small>
-        {s.minutes >= WEEKLY_ACTIVITY_GOAL
-          ? 'Meta semanal cumplida. Hasta 300 min siguen sumando beneficios.'
-          : `Te faltan ${WEEKLY_ACTIVITY_GOAL - s.minutes} min: por ejemplo, ${Math.ceil((WEEKLY_ACTIVITY_GOAL - s.minutes) / 30)} caminata(s) de 30 min a paso ligero (puedes hablar, pero no cantar).`}
+        {s.minutes >= WEEKLY_ACTIVITY_GOAL ? 'Meta semanal cumplida.' : `Te faltan ${WEEKLY_ACTIVITY_GOAL - s.minutes} min.`}
+        <Info title="Actividad semanal">
+          <p>La OMS recomienda al menos {WEEKLY_ACTIVITY_GOAL} min a la semana de actividad moderada; hasta 300 min siguen sumando beneficios.</p>
+          <p>Moderada es caminar a paso ligero: puedes hablar, pero no cantar. Por ejemplo, caminatas de 30 min.</p>
+        </Info>
       </small>
       <div className="stat">
         <span className="label">Pasos · promedio de la semana</span>

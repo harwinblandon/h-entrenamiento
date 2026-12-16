@@ -1,4 +1,4 @@
-import type { AddedFat, CustomFood, FoodLabel, FoodLog, FoodState, Macros, MealSlot, SharedFood } from './types'
+import type { AddedFat, CustomFood, FoodLabel, FoodLog, FoodState, Macros, MealSlot, Recipe, RecipeItem, SharedFood } from './types'
 
 /** Alimento listo para registrar: valores por 100 g en crudo y/o cocido. */
 export interface Food {
@@ -13,7 +13,7 @@ export interface Food {
   units: FoodUnit[]
   /** Suele prepararse con aceite o mantequilla: hay que preguntar cuánto se usó. */
   fatPrompt: boolean
-  source: 'curated' | 'recipe' | 'usda' | 'custom' | 'shared'
+  source: 'curated' | 'recipe' | 'usda' | 'custom' | 'shared' | 'myrecipe'
   barcode?: string
   /** Ingredientes de una preparación (gramos crudos) y peso final cocido. */
   recipe?: { ingredients: { key: string; state: FoodState; grams: number }[]; yieldG: number }
@@ -170,6 +170,71 @@ export function sharedToFood(s: SharedFood): Food {
   return labelToFood(s, `shared:${s.id}`, 'Productos del grupo', 'shared')
 }
 
+// --- Recetas propias y comidas guardadas -----------------------------------------------------------
+
+/** Gramos de la receta completa: el peso cocido si se pesó; si no, la suma de los ingredientes. */
+export function recipeWeight(r: Pick<Recipe, 'items' | 'cookedG'>): number {
+  if (r.cookedG && r.cookedG > 0) return r.cookedG
+  return r.items.reduce((s, i) => s + i.grams + (i.addedFat?.grams ?? 0), 0)
+}
+
+/** Macros de una porción de la receta. */
+export function recipePortion(r: Pick<Recipe, 'items' | 'portions'>): Macros {
+  const t = totals(r.items)
+  const n = Math.max(1, r.portions ?? 1)
+  return { kcal: t.kcal / n, p: t.p / n, f: t.f / n, c: t.c / n, fib: t.fib / n }
+}
+
+/**
+ * Receta propia como alimento registrable: valores por 100 g de la preparación y una medida
+ * «Porción». Si se pesó la olla al final, también se puede registrar por gramos servidos.
+ */
+export function recipeToFood(r: Recipe): Food {
+  const weight = recipeWeight(r)
+  const t = totals(r.items)
+  const k = weight > 0 ? 100 / weight : 0
+  const per100: Macros = { kcal: t.kcal * k, p: t.p * k, f: t.f * k, c: t.c * k, fib: t.fib * k }
+  const portions = Math.max(1, r.portions ?? 1)
+  return {
+    key: `myrecipe:${r.id}`,
+    name: r.name,
+    aliases: r.items.map((i) => i.name),
+    group: 'Mis recetas',
+    cooked: per100,
+    units: [{ label: 'Porción', grams: Math.round((weight / portions) * 10) / 10, count: true }],
+    fatPrompt: false,
+    source: 'myrecipe',
+  }
+}
+
+/** Convierte un registro (o lo que devuelve el editor) en ingrediente o elemento de una comida guardada. */
+export function toRecipeItem(e: RecipeItem & Partial<FoodLog>): RecipeItem {
+  const { id: _i, profileId: _p, date: _d, createdAt: _c, meal: _m, ...item } = e
+  return item
+}
+
+/**
+ * Alimentos que la persona más registra en los últimos `days` días (frecuencia, y a igual frecuencia
+ * el más reciente). Es la forma más rápida de registrar lo de todos los días.
+ */
+export function frequentFoodKeys(history: Pick<FoodLog, 'foodKey' | 'date' | 'createdAt'>[], today: string, days = 60, limit = 16): string[] {
+  const from = new Date(`${today}T12:00:00`)
+  from.setDate(from.getDate() - days)
+  const since = from.toISOString().slice(0, 10)
+  const stats = new Map<string, { n: number; last: string }>()
+  for (const e of history) {
+    if (e.date < since) continue
+    const s = stats.get(e.foodKey) ?? { n: 0, last: '' }
+    s.n++
+    if (e.createdAt > s.last) s.last = e.createdAt
+    stats.set(e.foodKey, s)
+  }
+  return [...stats.entries()]
+    .sort((a, b) => b[1].n - a[1].n || b[1].last.localeCompare(a[1].last))
+    .slice(0, limit)
+    .map(([k]) => k)
+}
+
 // --- Etiquetas y Open Food Facts ------------------------------------------------------------------
 
 /**
@@ -277,7 +342,8 @@ export function searchFoods(foods: Food[], query: string, limit = 30): Food[] {
     if (name === q || f.aliases.some((a) => normalize(a) === q)) s += 100
     if (name.startsWith(q)) s += 50
     else if (texts.some((t) => t.startsWith(words[0]))) s += 30
-    if (f.source === 'custom' || f.source === 'shared') s += 60
+    if (f.source === 'myrecipe') s += 70
+    else if (f.source === 'custom' || f.source === 'shared') s += 60
     else if (f.source === 'curated' || f.source === 'recipe') s += 40
     s -= name.length / 20
     scored.push({ f, s })
