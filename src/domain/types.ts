@@ -11,6 +11,7 @@ export const EQUIPMENT = [
   'pullup_bar',
   'dip_station',
   'suspension',
+  'bands',
   'household',
   'bodyweight',
 ] as const
@@ -91,6 +92,8 @@ export interface Profile {
   /** 1 = muy bajo, 5 = muy alto */
   stress: number
   injuries: string
+  /** Artritis o artrosis diagnosticada: plan articular (sin impacto, lejos del fallo, regla de dolor). */
+  arthritis?: boolean
   avoidExerciseIds: string[]
   preferredExerciseIds: string[]
   goal: Goal
@@ -200,6 +203,8 @@ export interface Plan {
   adjustments?: string[]
   /** La persona editó el plan a mano (regenerarlo descarta esos cambios). */
   custom?: boolean
+  /** RIR mínimo en todo el mesociclo (p. ej. 2 con artritis: nunca cerca del fallo). */
+  rirFloor?: number
 }
 
 export interface PlanSnapshot {
@@ -211,6 +216,7 @@ export interface PlanSnapshot {
   experience: Experience
   previousWeeklySets?: number
   poorRecovery: boolean
+  arthritis?: boolean
   priorityMuscles: Muscle[]
   equipment: Equipment[]
   avoidExerciseIds: string[]

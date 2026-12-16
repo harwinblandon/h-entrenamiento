@@ -44,6 +44,7 @@ export const EQUIPMENT_LABELS: Record<Equipment, string> = {
   pullup_bar: 'Barra de dominadas',
   dip_station: 'Paralelas para fondos',
   suspension: 'TRX / suspensión',
+  bands: 'Bandas elásticas (con anclaje de puerta)',
   household: 'Objetos de casa (silla firme, mochila con libros, garrafas, toalla)',
   bodyweight: 'Peso corporal (suelo, pared, escalón)',
 }
@@ -54,6 +55,7 @@ export const EQUIPMENT_PRESETS: { label: string; items: Equipment[] }[] = [
   { label: 'Casa sin implementos', items: ['bodyweight', 'household'] },
   { label: 'Casa con mancuernas', items: ['dumbbell', 'bodyweight', 'household'] },
   { label: 'Solo TRX', items: ['suspension', 'bodyweight'] },
+  { label: 'Casa con bandas', items: ['bands', 'bodyweight', 'household'] },
 ]
 
 export const SUPPLEMENTS = [

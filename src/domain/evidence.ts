@@ -3,7 +3,7 @@ import type { Confidence } from './types'
 export interface EvidenceSource {
   id: string
   citation: string
-  type: 'Metaanálisis' | 'Revisión sistemática' | 'Revisión narrativa' | 'Ensayo controlado' | 'Ecuación validada' | 'Instrumento validado'
+  type: 'Metaanálisis' | 'Revisión sistemática' | 'Revisión narrativa' | 'Ensayo controlado' | 'Ecuación validada' | 'Instrumento validado' | 'Guía de práctica clínica'
   topic: string
   finding: string
   appliesTo: string
@@ -12,7 +12,7 @@ export interface EvidenceSource {
 }
 
 /** Fecha de la última revisión de esta biblioteca. */
-export const EVIDENCE_REVIEWED = '2026-10-21'
+export const EVIDENCE_REVIEWED = '2026-12-16'
 
 export const EVIDENCE: EvidenceSource[] = [
   {
@@ -278,6 +278,75 @@ export const EVIDENCE: EvidenceSource[] = [
     appliesTo: 'Recomendación de fuerza progresiva en perimenopausia y menopausia.',
     confidence: 'moderada',
     limitations: 'Entrenamiento supervisado; muestra moderada.',
+  },
+  {
+    id: 'kolasinski2020oa',
+    citation:
+      'Kolasinski SL, Neogi T, Hochberg MC, et al. 2019 American College of Rheumatology/Arthritis Foundation Guideline for the Management of Osteoarthritis of the Hand, Hip, and Knee. Arthritis Care Res (Hoboken). 2020;72(2):149-162.',
+    type: 'Guía de práctica clínica',
+    topic: 'Artrosis',
+    finding:
+      'Recomienda con fuerza el ejercicio (fuerza, aeróbico, tai chi) para artrosis de rodilla, cadera y mano, y bajar de peso (≥5 %) con sobrepeso en rodilla y cadera.',
+    appliesTo: 'Plan con fuerza y caminata como parte del tratamiento, y déficit moderado con sobrepeso.',
+    confidence: 'alta',
+    limitations: 'Guía para artrosis; en artritis inflamatoria se complementa con la de EULAR.',
+  },
+  {
+    id: 'rauschosthoff2018eular',
+    citation:
+      'Rausch Osthoff AK, Niedermann K, Braun J, et al. 2018 EULAR recommendations for physical activity in people with inflammatory arthritis and osteoarthritis. Ann Rheum Dis. 2018;77(9):1251-1260.',
+    type: 'Guía de práctica clínica',
+    topic: 'Artritis y actividad física',
+    finding:
+      'La actividad física (aeróbica, fuerza, flexibilidad y equilibrio) es segura y eficaz en artritis inflamatoria y artrosis, con las mismas metas generales que la población, adaptadas a cada persona.',
+    appliesTo: 'Fuerza progresiva de baja exigencia articular, caminata gradual y ajuste en los brotes.',
+    confidence: 'alta',
+    limitations: 'Recomendaciones generales: la dosis exacta se individualiza.',
+  },
+  {
+    id: 'messier2013idea',
+    citation:
+      'Messier SP, Mihalko SL, Legault C, et al. Effects of intensive diet and exercise on knee joint loads, inflammation, and clinical outcomes among overweight and obese adults with knee osteoarthritis: the IDEA randomized clinical trial. JAMA. 2013;310(12):1263-1273.',
+    type: 'Ensayo controlado',
+    topic: 'Artrosis y pérdida de peso',
+    finding: 'Dieta más ejercicio, con ~10 % de pérdida de peso en 18 meses, redujo más el dolor y mejoró más la función que cada uno por separado.',
+    appliesTo: 'Déficit moderado junto con el ejercicio en artritis con sobrepeso.',
+    confidence: 'alta',
+    limitations: 'Artrosis de rodilla; personas de 55 años o más con sobrepeso u obesidad.',
+  },
+  {
+    id: 'bauer2013protage',
+    citation:
+      'Bauer J, Biolo G, Cederholm T, et al. Evidence-based recommendations for optimal dietary protein intake in older people: a position paper from the PROT-AGE Study Group. J Am Med Dir Assoc. 2013;14(8):542-559.',
+    type: 'Revisión narrativa',
+    topic: 'Proteína en mayores',
+    finding: 'Los mayores necesitan 1,0–1,2 g/kg de proteína al día, ≥1,2 si hacen ejercicio y 1,2–1,5 con enfermedades crónicas (salvo enfermedad renal).',
+    appliesTo: 'Proteína de 1,2–1,6 g/kg en mayores de 50 que empiezan y en artritis.',
+    confidence: 'moderada',
+    limitations: 'Consenso de expertos basado en estudios de distinta calidad.',
+  },
+  {
+    id: 'gwinnutt2023eular',
+    citation:
+      'Gwinnutt JM, Wieczorek M, Balanescu A, et al. 2021 EULAR recommendations regarding lifestyle behaviours and work participation to prevent progression of rheumatic and musculoskeletal diseases. Ann Rheum Dis. 2023;82(1):48-56.',
+    type: 'Guía de práctica clínica',
+    topic: 'Estilo de vida y enfermedades reumáticas',
+    finding:
+      'Recomienda ejercicio, mantener un peso saludable, una dieta sana y no fumar; ninguna dieta específica mostró efectos grandes sobre la enfermedad.',
+    appliesTo: 'Guía de alimentación tipo mediterránea, sin promesas de dietas «antiinflamatorias» milagrosas.',
+    confidence: 'moderada',
+    limitations: 'La evidencia sobre dietas concretas es de baja calidad.',
+  },
+  {
+    id: 'humphrey2023gioc',
+    citation:
+      'Humphrey MB, Russell L, Danila MI, et al. 2022 American College of Rheumatology Guideline for the Prevention and Treatment of Glucocorticoid-Induced Osteoporosis. Arthritis Rheumatol. 2023;75(12):2088-2102.',
+    type: 'Guía de práctica clínica',
+    topic: 'Corticoides y hueso',
+    finding: 'Quien toma corticoides de forma prolongada debe asegurar calcio y vitamina D y valorar su riesgo de fractura.',
+    appliesTo: 'Recordatorio de calcio y vitamina D si toma corticoides.',
+    confidence: 'moderada',
+    limitations: 'Las dosis y la medicación las define el médico.',
   },
 ]
 

@@ -219,8 +219,8 @@ export function weeklyTargets(profile: Profile): Record<Muscle, number> {
   }
   const poorRecovery = hasPoorRecovery(profile)
   if (poorRecovery) base = Math.max(range.min, base - 2)
-  // En embarazo y posparto se parte del mínimo del rango.
-  if (isPregnancyOrPostpartum(profile)) base = range.min
+  // En embarazo, posparto y artritis se parte del mínimo del rango.
+  if (isPregnancyOrPostpartum(profile) || profile.arthritis) base = range.min
   const bonus = poorRecovery ? 2 : 3
 
   const lowerEmphasis = profile.splitEmphasis === 'lower'
@@ -303,6 +303,8 @@ function chooseExercise(m: Muscle, slot: number, session: SessionState, ctx: Con
     if (!isAvailable(e, profile.equipment)) return
     if (profile.avoidExerciseIds.includes(e.id) || usedInSession.has(e.id)) return
     if (pregnancy && e.trunkFlexion) return
+    // Artritis: nada técnicamente exigente ni de alta fatiga; se prefieren cargas suaves y controlables.
+    if (profile.arthritis && (e.difficulty === 3 || e.fatigue === 3)) return
 
     let score = 0
     if (profile.preferredExerciseIds.includes(e.id)) score += 100
@@ -323,6 +325,11 @@ function chooseExercise(m: Muscle, slot: number, session: SessionState, ctx: Con
     // Variante adecuada al nivel: quien empieza, las regresiones; quien es avanzado, las exigentes.
     score += DIFFICULTY_SCORE[profile.experience][e.difficulty ?? 2]
     if (pregnancy && e.fatigue === 3) score -= 20
+    if (profile.arthritis) {
+      if (e.pattern === 'lunge') score -= 10
+      if (!e.failureSafe) score -= 6
+      if (e.equipment === 'bands' || e.category === 'machine') score += 4
+    }
     // Evitar que un ejercicio para otro músculo trabaje de lleno uno que la persona decidió no entrenar.
     if (e.primary.some((x) => x !== m && profile.muscleEmphasis?.[x] === 'none')) score -= 30
     score -= index * 0.01 // desempate estable según el orden de la biblioteca
@@ -472,6 +479,8 @@ export function generatePlan(baseProfile: Profile, opts: GenerateOptions = {}): 
   const profile: Profile = {
     ...baseProfile,
     preferredExerciseIds: [...baseProfile.preferredExerciseIds, ...(opts.preferExercises ?? [])],
+    // Con artritis, repeticiones algo más altas y cargas más ligeras salvo que la persona elija otra cosa.
+    repPreference: baseProfile.repPreference ?? (baseProfile.arthritis ? 'high' : undefined),
     avoidExerciseIds: [...baseProfile.avoidExerciseIds, ...(opts.avoidExercises ?? [])],
   }
   const split = splitFor(profile.daysPerWeek, profile.splitEmphasis)
@@ -593,6 +602,7 @@ export function generatePlan(baseProfile: Profile, opts: GenerateOptions = {}): 
     explanations: explainPlan(profile, split),
     warnings: [...new Set(warnings)],
     active: true,
+    rirFloor: profile.arthritis ? 2 : undefined,
   }
 }
 
@@ -684,6 +694,28 @@ function explainPlan(profile: Profile, split: Split): Explanation[] {
         'evita aguantar la respiración con cargas altas y sigue siempre las indicaciones de tu profesional.',
       confidence: 'moderada',
       sourceIds: ['acog2020pregnancy'],
+    })
+  }
+  if (profile.arthritis) {
+    out.push({
+      title: 'Artritis o artrosis',
+      text:
+        'El ejercicio es parte central del tratamiento: la fuerza y la caminata reducen el dolor y mejoran la función. ' +
+        'El plan empieza con poco volumen, ejercicios de baja exigencia articular (bandas, silla, máquinas) y nunca cerca del fallo ' +
+        '(siempre 2 o más repeticiones en reserva). Regla de dolor: una molestia leve (hasta 3 de 10) es aceptable si al día ' +
+        'siguiente no estás peor; si el dolor aumenta, baja la carga o cambia el ejercicio. En un brote (articulación hinchada, ' +
+        'caliente o muy dolorosa) no la cargues: haz movilidad suave y elige «Con menos energía».',
+      confidence: 'alta',
+      sourceIds: ['kolasinski2020oa', 'rauschosthoff2018eular'],
+    })
+    out.push({
+      title: 'Caminata con artritis',
+      text:
+        'Caminar es de bajo impacto y de lo más recomendado. Empieza con 10–15 min a ritmo cómodo y suma unos 5 min por ' +
+        'semana hasta 30 min la mayoría de los días. En caminadora, superficie plana o poca inclinación; si la rodilla o la cadera ' +
+        'molestan, mejor varios ratos cortos que uno largo.',
+      confidence: 'alta',
+      sourceIds: ['rauschosthoff2018eular', 'who2020'],
     })
   }
   if (profile.lifeStage === 'menopause') {

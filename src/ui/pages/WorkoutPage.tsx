@@ -501,11 +501,11 @@ export function WorkoutPage() {
     return <GuidedSession log={next.inProgress} plan={plan} profile={active} history={history} onFinished={setSummaryId} />
   }
 
-  return <SessionPicker plan={plan} next={next} profileId={active.id} />
+  return <SessionPicker plan={plan} next={next} profileId={active.id} arthritis={!!active.arthritis} />
 }
 
 /** Sesiones de la semana: se puede elegir cualquiera pendiente; la sugerida viene marcada. */
-function SessionPicker({ plan, next, profileId }: { plan: Plan; next: NextSession; profileId: string }) {
+function SessionPicker({ plan, next, profileId, arthritis }: { plan: Plan; next: NextSession; profileId: string; arthritis?: boolean }) {
   const [selected, setSelected] = useState(next.sessionIndex)
   const [readiness, setReadiness] = useState<'normal' | 'reduced'>('normal')
   const session = plan.sessions[selected]
@@ -597,6 +597,13 @@ function SessionPicker({ plan, next, profileId }: { plan: Plan; next: NextSessio
                 Si llegas con cansancio, poco sueño, estrés o síntomas (por ejemplo del ciclo menstrual), elige «Con menos energía»: harás un
                 tercio menos de series y te quedarás una repetición más lejos del fallo. Entrenar así sigue sumando.
               </p>
+              {arthritis && (
+                <p>
+                  <strong>Brote de artritis</strong> (articulación hinchada, caliente o muy dolorosa): elige «Con menos energía», evita
+                  los ejercicios que carguen esa articulación (usa «Sustituir por» en cada ejercicio) y haz movilidad suave. Si el brote dura más de
+                  unos días, consulta a tu médico.
+                </p>
+              )}
             </Info>
           </span>
           <div className="chips">

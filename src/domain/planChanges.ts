@@ -14,6 +14,7 @@ export function planSnapshot(p: Profile): PlanSnapshot {
     experience: p.experience,
     previousWeeklySets: p.previousWeeklySets,
     poorRecovery: hasPoorRecovery(p),
+    arthritis: !!p.arthritis,
     priorityMuscles: [...p.priorityMuscles].sort(),
     equipment: [...p.equipment].sort(),
     avoidExerciseIds: [...p.avoidExerciseIds].sort(),
@@ -66,6 +67,7 @@ export function planChanges(snapshot: PlanSnapshot | undefined, profile: Profile
   if (snapshot.poorRecovery !== now.poorRecovery) {
     out.push(now.poorRecovery ? 'Recuperación: empeoró (sueño o estrés)' : 'Recuperación: mejoró (sueño o estrés)')
   }
+  if (!!snapshot.arthritis !== now.arthritis) out.push(now.arthritis ? 'Artritis o artrosis: sí' : 'Artritis o artrosis: no')
   const lists: [string, string | undefined][] = [
     ['Prioridades', listDiff(snapshot.priorityMuscles, now.priorityMuscles, (m) => MUSCLE_LABELS[m])],
     ['Equipamiento', listDiff(snapshot.equipment, now.equipment, (e) => EQUIPMENT_LABELS[e])],

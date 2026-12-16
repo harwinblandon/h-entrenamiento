@@ -78,22 +78,25 @@ export function computeNutrition(profile: Profile, currentWeightKg = profile.wei
     warnings.push('En embarazo o posparto no se proponen déficits ni superávits: las necesidades energéticas deben definirse con un profesional de la salud.')
   }
 
+  // Mayores de 50 que empiezan y personas con artritis: déficit más suave y proteína según PROT-AGE.
+  const gentle = !!profile.arthritis || (profile.age >= 50 && profile.experience === 'beginner')
+
   let adjustmentPct: number
   let weeklyRatePct: [number, number]
   if (effectiveGoal === 'gain') {
     adjustmentPct = SURPLUS[profile.experience]
     weeklyRatePct = GAIN_RATE[profile.experience]
   } else if (effectiveGoal === 'cut') {
-    adjustmentPct = profile.experience === 'advanced' ? -0.15 : -0.2
-    weeklyRatePct = profile.experience === 'advanced' ? [-0.7, -0.4] : [-1.0, -0.5]
+    adjustmentPct = profile.experience === 'advanced' || gentle ? -0.15 : -0.2
+    weeklyRatePct = profile.experience === 'advanced' || gentle ? [-0.7, -0.4] : [-1.0, -0.5]
   } else {
     adjustmentPct = 0
     weeklyRatePct = [-0.1, 0.1]
   }
   const targetKcal = round10(tdee * (1 + adjustmentPct))
 
-  const proteinRangePerKg: [number, number] = effectiveGoal === 'cut' ? [2.0, 2.4] : [1.6, 2.2]
-  const proteinPerKg = effectiveGoal === 'cut' ? 2.2 : 1.8
+  const proteinRangePerKg: [number, number] = gentle ? [1.2, 2.0] : effectiveGoal === 'cut' ? [2.0, 2.4] : [1.6, 2.2]
+  const proteinPerKg = gentle ? 1.6 : effectiveGoal === 'cut' ? 2.2 : 1.8
   const proteinG = Math.round(w * proteinPerKg)
 
   let fatPerKg = effectiveGoal === 'cut' ? 0.7 : 0.8
@@ -140,8 +143,12 @@ export function computeNutrition(profile: Profile, currentWeightKg = profile.wei
       text:
         `${proteinPerKg} g/kg (rango ${proteinRangePerKg[0]}–${proteinRangePerKg[1]}). ` +
         `Repártela en ${meals} comidas de ~${Math.round(proteinG / meals)} g.`,
-      confidence: effectiveGoal === 'cut' ? 'moderada' : 'alta',
-      sourceIds: effectiveGoal === 'cut' ? ['helms2014contestprep', 'morton2018protein'] : ['morton2018protein'],
+      confidence: effectiveGoal === 'cut' && !gentle ? 'moderada' : 'alta',
+      sourceIds: gentle
+        ? ['bauer2013protage', 'morton2018protein']
+        : effectiveGoal === 'cut'
+          ? ['helms2014contestprep', 'morton2018protein']
+          : ['morton2018protein'],
     },
     {
       title: 'Grasas y carbohidratos',
@@ -152,6 +159,42 @@ export function computeNutrition(profile: Profile, currentWeightKg = profile.wei
       sourceIds: ['iraki2019offseason'],
     },
   ]
+
+  if (gentle) {
+    explanations.splice(3, 0, {
+      title: 'Proteína después de los 50 o con artritis',
+      text:
+        'Con la edad el músculo responde menos a la proteína, así que hace falta más que el mínimo: 1,2–1,6 g/kg al día junto al ' +
+        'entrenamiento de fuerza, repartida en las comidas (~25–35 g en cada una). Más de 2 g/kg no aporta beneficio adicional ' +
+        'y cuesta cumplirlo. Con enfermedad renal, la cantidad la define el médico.',
+      confidence: 'alta',
+      sourceIds: ['bauer2013protage'],
+    })
+  }
+  if (profile.arthritis) {
+    explanations.push(
+      {
+        title: 'Peso y articulaciones',
+        text:
+          effectiveGoal === 'cut'
+            ? 'Con sobrepeso, bajar al menos 5 % del peso reduce el dolor de rodilla y cadera, y con ~10 % el beneficio es mayor. ' +
+              'Se busca hacerlo despacio (déficit moderado) para conservar músculo, siempre junto con el ejercicio.'
+            : 'Si hay sobrepeso, bajar al menos 5 % del peso reduce el dolor de rodilla y cadera; elige el objetivo «Definición» para un déficit moderado.',
+        confidence: 'alta',
+        sourceIds: ['kolasinski2020oa', 'messier2013idea'],
+      },
+      {
+        title: 'Alimentación con artritis',
+        text:
+          'No hay una dieta que cure la artritis. Lo que más respaldo tiene es un patrón tipo mediterráneo: verduras, frutas, ' +
+          'leguminosas, pescado (sardinas, atún, trucha o salmón 2 veces por semana), aceite de oliva y frutos secos, con pocos ' +
+          'ultraprocesados y poco alcohol. Si toma corticoides, asegura calcio (lácteos, sardinas) y vitamina D, y pregunta a su ' +
+          'médico si necesita suplementarlos; si toma metotrexato, el alcohol debe consultarse con su reumatólogo.',
+        confidence: 'moderada',
+        sourceIds: ['gwinnutt2023eular', 'humphrey2023gioc'],
+      },
+    )
+  }
 
   return {
     hidden: profile.safety.eatingDisorderHistory,

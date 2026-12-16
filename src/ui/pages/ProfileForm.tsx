@@ -468,6 +468,10 @@ export function ProfileForm() {
 
       <fieldset className="card stack">
         <legend>Lesiones y preferencias</legend>
+        <label className="check">
+          <input type="checkbox" checked={!!p.arthritis} onChange={(e) => set('arthritis', e.target.checked)} />
+          Artritis o artrosis diagnosticada
+        </label>
         <Field label="Lesiones, dolores o limitaciones">
           <textarea value={p.injuries} onChange={(e) => set('injuries', e.target.value)} />
         </Field>

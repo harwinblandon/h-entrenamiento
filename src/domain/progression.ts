@@ -34,8 +34,11 @@ export function rirTarget(week: number, weeks: number, ex: Exercise): [number, n
 }
 
 /** RIR de una sesión: en descarga se trabaja lejos del fallo (RIR 3–5). */
-export function sessionRir(plan: { weeks: number; kind?: string }, week: number, ex: Exercise): [number, number] {
-  return plan.kind === 'deload' ? [3, 5] : rirTarget(week, plan.weeks, ex)
+export function sessionRir(plan: { weeks: number; kind?: string; rirFloor?: number }, week: number, ex: Exercise): [number, number] {
+  if (plan.kind === 'deload') return [3, 5]
+  const [lo, hi] = rirTarget(week, plan.weeks, ex)
+  const floor = plan.rirFloor ?? 0
+  return [Math.max(lo, floor), Math.max(hi, floor + 1)]
 }
 
 /**
