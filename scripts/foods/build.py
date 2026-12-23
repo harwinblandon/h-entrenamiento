@@ -15,7 +15,10 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from curated import EXTRA, FOODS, RECIPES  # noqa: E402
+from curated import EXTRA, FOODS, RECIPES, STREET  # noqa: E402
+
+# Lo que se compra en la calle o en la tienda (y las empanadas y buñuelos de siempre) va en su propio grupo.
+STREET_KEYS = {r[0] for r in STREET} | {'empanada', 'bunuelo', 'pandebono', 'arepa_huevo'}
 
 SR = sys.argv[1]
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -102,7 +105,8 @@ for key, name, aliases, ingredients, final_g, units in RECIPES:
         for i in range(5):
             total[i] += vals[i] * grams / 100
     per = [round(total[0] * 100 / final_g)] + [round(v * 100 / final_g, 1) for v in total[1:]]
-    entry = {'k': key, 'n': name, 'a': aliases, 'g': 'Preparaciones', 'c': per + [0], 'u': [[l, 'c', g] for l, g in units]}
+    group = 'Comida de calle' if key in STREET_KEYS else 'Preparaciones'
+    entry = {'k': key, 'n': name, 'a': aliases, 'g': group, 'c': per + [0], 'u': [[l, 'c', g] for l, g in units]}
     entry['ing'] = [[k, s[0], g] for k, s, g in ingredients]
     entry['yield'] = final_g
     recipes.append(entry)

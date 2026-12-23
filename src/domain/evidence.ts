@@ -348,6 +348,61 @@ export const EVIDENCE: EvidenceSource[] = [
     confidence: 'moderada',
     limitations: 'Las dosis y la medicación las define el médico.',
   },
+  {
+    id: 'who2015sugars',
+    citation: 'World Health Organization. Guideline: Sugars intake for adults and children. Geneva: WHO; 2015.',
+    type: 'Guía de práctica clínica',
+    topic: 'Azúcar',
+    finding:
+      'Recomienda que los azúcares libres (añadidos, miel, jarabes y jugos) sean menos del 10 % de las calorías, e idealmente menos del 5 %. El azúcar de la fruta entera y de la leche no cuenta.',
+    appliesTo: 'Aviso en el registro cuando los dulces pasan del 10 % de las calorías del día.',
+    confidence: 'alta',
+    limitations: 'La recomendación del 5 % es condicional (evidencia de menor calidad).',
+  },
+  {
+    id: 'temorenga2013sugars',
+    citation:
+      'Te Morenga L, Mallard S, Mann J. Dietary sugars and body weight: systematic review and meta-analyses of randomised controlled trials and cohort studies. BMJ. 2013;346:e7492.',
+    type: 'Metaanálisis',
+    topic: 'Azúcar y peso',
+    finding: 'Comer más azúcar aumenta el peso, y comer menos lo reduce; el efecto se explica por las calorías extra que aporta.',
+    appliesTo: 'Reducir el azúcar libre como forma sencilla de bajar calorías.',
+    confidence: 'moderada',
+    limitations: 'Con las mismas calorías, cambiar azúcar por otros carbohidratos no cambió el peso.',
+  },
+  {
+    id: 'reynolds2019carbquality',
+    citation:
+      'Reynolds A, Mann J, Cummings J, Winter N, Mete E, Te Morenga L. Carbohydrate quality and human health: a series of systematic reviews and meta-analyses. Lancet. 2019;393(10170):434-445.',
+    type: 'Metaanálisis',
+    topic: 'Fibra y granos integrales',
+    finding: 'Más fibra y granos integrales se asocian a menos mortalidad, enfermedad cardiovascular, diabetes tipo 2 y cáncer colorrectal.',
+    appliesTo: 'Preferir carbohidratos con fibra: fruta entera, leguminosas, avena y verduras.',
+    confidence: 'moderada',
+    limitations: 'Sobre todo estudios observacionales.',
+  },
+  {
+    id: 'gardner2018dietfits',
+    citation:
+      'Gardner CD, Trepanowski JF, Del Gobbo LC, et al. Effect of low-fat vs low-carbohydrate diet on 12-month weight loss in overweight adults and the association with genotype pattern or insulin secretion: the DIETFITS randomized clinical trial. JAMA. 2018;319(7):667-679.',
+    type: 'Ensayo controlado',
+    topic: 'Dieta baja en carbohidratos frente a baja en grasa',
+    finding: 'Con alimentos de calidad, bajar carbohidratos o bajar grasa produjo una pérdida de peso similar a 12 meses.',
+    appliesTo: 'No hace falta eliminar los carbohidratos: importa la calidad y el total de calorías.',
+    confidence: 'alta',
+    limitations: 'Adultos de 18 a 50 años sin diabetes.',
+  },
+  {
+    id: 'uspstf2021diabetes',
+    citation:
+      'US Preventive Services Task Force. Screening for prediabetes and type 2 diabetes: US Preventive Services Task Force recommendation statement. JAMA. 2021;326(8):736-743.',
+    type: 'Guía de práctica clínica',
+    topic: 'Diabetes',
+    finding: 'Recomienda medir la glucosa en adultos de 35 a 70 años con sobrepeso u obesidad, y repetir cada 3 años si es normal.',
+    appliesTo: 'Sugerencia de revisar la glucosa en mayores de 35 con sobrepeso que empiezan.',
+    confidence: 'alta',
+    limitations: 'Guía de Estados Unidos; en Colombia se pide con el médico general.',
+  },
 ]
 
 export function getSource(id: string): EvidenceSource | undefined {

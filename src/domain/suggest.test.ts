@@ -102,3 +102,11 @@ describe('sugerencias', () => {
     expect(suggestCombos({ kcal: 50, p: 5, f: 1, c: 5, fib: 0 }, staples)).toEqual([])
   })
 })
+
+describe('dulces', () => {
+  it('no se sugieren aunque se coman seguido, pero el banano sí', () => {
+    expect(foodRole(food('torta'))).toBeUndefined()
+    expect(foodRole(food('panela'))).toBeUndefined()
+    expect(foodRole(food('banano'))).toBe('carb')
+  })
+})

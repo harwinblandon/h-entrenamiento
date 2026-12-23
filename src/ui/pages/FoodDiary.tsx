@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { db } from '../../db/db'
 import {
   checkLabel,
@@ -24,6 +25,7 @@ import {
   scale,
   searchFoods,
   sharedToFood,
+  STREET_GROUP,
   toRecipeItem,
   totals,
   type DayTargets,
@@ -36,6 +38,7 @@ import { mealsLeft, STAPLES, suggestCombos, type SuggestItem } from '../../domai
 import type { CustomFood, FoodLabel, FoodLog, FoodState, Macros, MealSlot, Profile, Recipe, RecipeItem, SharedFood, SharedFoodVersion } from '../../domain/types'
 import { BarcodeScanner } from '../components/BarcodeScanner'
 import { Info } from '../components/Info'
+import { MacroRings } from '../components/MacroRings'
 import { useSync } from '../sync'
 
 function addDays(iso: string, days: number): string {
@@ -104,23 +107,6 @@ function MacroLine({ m }: { m: Macros }) {
     <span className="muted" style={{ fontSize: '0.8rem' }}>
       P {r0(m.p)} · G {r0(m.f)} · C {r0(m.c)}
     </span>
-  )
-}
-
-function Progress({ label, value, target, unit }: { label: string; value: number; target: number; unit: string }) {
-  const pct = target > 0 ? value / target : 0
-  return (
-    <div className="stack-sm" style={{ gap: 4 }}>
-      <div className="spread" style={{ fontSize: '0.85rem' }}>
-        <span>{label}</span>
-        <span className="muted">
-          {r0(value)} / {r0(target)} {unit}
-        </span>
-      </div>
-      <div className={`bar${pct > 1.1 ? ' warn' : ''}`}>
-        <span style={{ width: `${Math.min(100, pct * 100)}%` }} />
-      </div>
-    </div>
   )
 }
 
@@ -726,6 +712,10 @@ function FoodPicker({
 }) {
   const [q, setQ] = useState('')
   const results = useMemo(() => searchFoods(foods, q), [foods, q])
+  const street = useMemo(
+    () => (onPickMeal ? foods.filter((f) => f.group === STREET_GROUP).sort((a, b) => a.name.localeCompare(b.name)) : []),
+    [foods, onPickMeal],
+  )
   const section = (title: string) => (
     <span className="muted" style={{ fontSize: '0.8rem' }}>
       {title}
@@ -781,6 +771,18 @@ function FoodPicker({
                 ))}
               </div>
             </>
+          )}
+          {street.length > 0 && (
+            <details className="table-toggle">
+              <summary>Comida de calle (empanadas, buñuelos, chuzos…)</summary>
+              <div className="chips" style={{ marginTop: '0.4rem' }}>
+                {street.map((f) => (
+                  <button key={f.key} type="button" className="chip" onClick={() => onPick(f)}>
+                    {f.name}
+                  </button>
+                ))}
+              </div>
+            </details>
           )}
         </>
       ) : (
@@ -1208,6 +1210,20 @@ export function FoodDiary({ profile, targets, meals }: { profile: Profile; targe
     [recipeFoods, frequent, byKey],
   )
 
+  // Desde el Panel («+ Registrar comida»): abre el buscador en la siguiente comida del día.
+  const [params, setParams] = useSearchParams()
+  const wantsLog = params.get('registrar') === '1'
+  const ready = !!foodDb && !!entries
+  useEffect(() => {
+    if (!wantsLog || !ready) return
+    setParams({}, { replace: true })
+    const used = MEALS.map((m, i) => (entries!.some((e) => e.meal === m.id) ? i : -1)).filter((i) => i >= 0)
+    const meal = MEALS[Math.min(MEALS.length - 1, (used.at(-1) ?? -1) + 1)].id
+    setDate(todayISO())
+    setPanel({ meal, step: 'search' })
+    setTimeout(() => document.getElementById(`meal-${meal}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
+  }, [wantsLog, ready, entries, setParams])
+
   if (error) return <div className="alert warn">{error}</div>
   if (!foodDb || !entries) return <div className="card empty">Cargando alimentos…</div>
 
@@ -1319,6 +1335,10 @@ export function FoodDiary({ profile, targets, meals }: { profile: Profile; targe
   const usedSlots = MEALS.filter((m) => entries.some((e) => e.meal === m.id))
   const lastUsed = MEALS.findIndex((m) => m.id === usedSlots[usedSlots.length - 1]?.id)
   const nextMeal = MEALS[Math.min(MEALS.length - 1, lastUsed + 1)].id
+  const startLog = () => {
+    setPanel({ meal: nextMeal, step: 'search' })
+    setTimeout(() => document.getElementById(`meal-${nextMeal}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
 
   if (builder) {
     return (
@@ -1401,34 +1421,7 @@ export function FoodDiary({ profile, targets, meals }: { profile: Profile; targe
       </div>
 
       <div className="card stack-sm">
-        <div className="spread">
-          <div className="stat">
-            <span className="label">Calorías del día</span>
-            <span className="value">
-              {r0(day.kcal).toLocaleString('es')}{' '}
-              <span className="muted" style={{ fontSize: '1rem' }}>
-                / {targets.kcal.toLocaleString('es')}
-              </span>
-            </span>
-          </div>
-          <span className="muted" style={{ fontSize: '0.85rem' }}>
-            {day.kcal <= targets.kcal
-              ? `Quedan ${r0(targets.kcal - day.kcal).toLocaleString('es')} kcal`
-              : `${r0(day.kcal - targets.kcal).toLocaleString('es')} kcal por encima`}
-          </span>
-        </div>
-        <div className={`bar${day.kcal > targets.kcal * 1.1 ? ' warn' : ''}`}>
-          <span
-            style={{
-              width: `${Math.min(100, (day.kcal / targets.kcal) * 100)}%`,
-            }}
-          />
-        </div>
-        <div className="grid-tight">
-          <Progress label="Proteína" value={day.p} target={targets.proteinG} unit="g" />
-          <Progress label="Grasas" value={day.f} target={targets.fatG} unit="g" />
-          <Progress label="Carbohidratos" value={day.c} target={targets.carbsG} unit="g" />
-        </div>
+        <MacroRings eaten={day} targets={targets} />
         <span className="muted" style={{ fontSize: '0.8rem' }}>
           Proteína por comida: ~{r0(targets.proteinG / meals)} g · Fibra: {r0(day.fib)} g
           <Info title="Proteína y fibra">
@@ -1611,6 +1604,12 @@ export function FoodDiary({ profile, targets, meals }: { profile: Profile; targe
           </div>
         )
       })}
+
+      {!panel && (
+        <button type="button" className="btn primary fab" onClick={startLog}>
+          + Registrar comida
+        </button>
+      )}
 
       <div className="row">
         <button type="button" className="btn small" onClick={copyPreviousDay}>

@@ -6,9 +6,11 @@ import { downloadBackup, isInstalled, isStoragePersistent, lastBackupDate } from
 import { EXPERIENCE_LABELS, GOAL_LABELS } from '../../domain/labels'
 import { evaluateSafety } from '../../domain/safety'
 import { useActiveProfile } from '../activeProfile'
-import { applyFont, FONT_OPTIONS, storedFont } from '../appearance'
+import { applyFont, applyTheme, FONT_OPTIONS, storedFont, storedTheme, THEME_OPTIONS } from '../appearance'
 import { loadTimerPrefs, playRestEnd, saveTimerPrefs, unlockAudio, type TimerPrefs } from '../sound'
 import { AccountCard } from '../components/AccountCard'
+import { Info } from '../components/Info'
+import { BADGE_REFRESH, badgePermission, badgeSupported } from '../today'
 
 function TimerSettings() {
   const [prefs, setPrefs] = useState(loadTimerPrefs)
@@ -69,6 +71,7 @@ export function People() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<string>()
   const [font, setFont] = useState(storedFont)
+  const [theme, setTheme] = useState(storedTheme)
 
   const [lastBackup, setLastBackup] = useState(lastBackupDate)
   const persistent = useLiveQuery(() => isStoragePersistent(), [])
@@ -171,9 +174,29 @@ export function People() {
 
       <TimerSettings />
 
+      <BadgeCard />
+
       <div className="card stack-sm">
         <h2>Apariencia</h2>
-        <p className="muted">Tipografía de la app. El cambio se aplica al instante y se recuerda en este dispositivo.</p>
+        <div className="chips" role="group" aria-label="Tema">
+          {THEME_OPTIONS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`chip${theme === t.id ? ' on' : ''}`}
+              aria-pressed={theme === t.id}
+              onClick={() => {
+                applyTheme(t.id)
+                setTheme(t.id)
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <span className="muted" style={{ fontSize: '0.85rem' }}>
+          Tipografía
+        </span>
         <div className="font-options">
           {FONT_OPTIONS.map((f) => (
             <button
@@ -242,6 +265,57 @@ export function People() {
         </div>
         {message && <div className="alert info">{message}</div>}
       </div>
+    </div>
+  )
+}
+
+/** Activa el número de pendientes en el ícono de la app, como el de las apps de mensajes. */
+function BadgeCard() {
+  const [permission, setPermission] = useState(badgePermission)
+  const supported = badgeSupported()
+  const installed = isInstalled()
+  const on = supported && permission === 'granted'
+
+  let status: string
+  if (on) status = installed ? 'Activado' : 'Activado (instala la app para verlo)'
+  else if (!supported) status = 'Este navegador no lo permite'
+  else if (permission === 'denied') status = 'Bloqueado en los ajustes del celular'
+  else status = 'Desactivado'
+
+  return (
+    <div className="card stack-sm">
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <h2 style={{ margin: 0 }}>Número en el ícono</h2>
+        <Info title="Número en el ícono">
+          <p>
+            El ícono de la app muestra cuántas cosas tienes pendientes hoy: entrenar, registrar comidas, proteína baja o
+            grasa alta.
+          </p>
+          <p>
+            En iPhone primero instálala: en Safari toca Compartir → «Agregar a pantalla de inicio», ábrela desde ese ícono y
+            activa el permiso aquí. En computador funciona en Chrome y Edge con la app instalada. Android aún no lo permite
+            para apps web.
+          </p>
+          <p>El número se actualiza cada vez que abres la app o registras algo.</p>
+        </Info>
+      </div>
+      <span className="muted">{status}</span>
+      {supported && permission === 'default' && typeof Notification !== 'undefined' && (
+        <button
+          type="button"
+          className="btn"
+          onClick={async () => {
+            try {
+              setPermission(await Notification.requestPermission())
+              window.dispatchEvent(new Event(BADGE_REFRESH))
+            } catch {
+              setPermission(badgePermission())
+            }
+          }}
+        >
+          Activar
+        </button>
+      )}
     </div>
   )
 }

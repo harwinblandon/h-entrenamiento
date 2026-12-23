@@ -3,6 +3,7 @@ import { HashRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } fr
 import { ActiveProfileProvider, useActiveProfile } from './activeProfile'
 import { SYNC_LABELS, SyncProvider, useSync } from './sync'
 import { LockScreen } from './components/LockScreen'
+import { AppBadge } from './today'
 import { IconBook, IconChart, IconDumbbell, IconFood, IconHome, IconLock, IconPlan, IconShield, IconUsers } from './components/icons'
 import { AdminPage } from './pages/AdminPage'
 import { Dashboard } from './pages/Dashboard'
@@ -165,6 +166,7 @@ export function App() {
       <SyncProvider>
         <ActiveProfileProvider>
           <Shell />
+          <AppBadge />
         </ActiveProfileProvider>
       </SyncProvider>
     </HashRouter>

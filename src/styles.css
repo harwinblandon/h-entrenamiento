@@ -19,6 +19,11 @@
   --ok: #8fc7a4;
   --radius: 12px;
   --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px rgb(0 0 0 / 0.25);
+  --bar-bg: rgb(14 14 15 / 0.92);
+  --glow: rgb(255 255 255 / 0.045);
+  --watermark-opacity: 0.075;
+  --watermark-filter: none;
+  --ring-track: #2a2a2e;
   --nav-h: 62px;
   --font-display: 'Outfit', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Outfit', 'Segoe UI', system-ui, sans-serif;
@@ -29,6 +34,33 @@
   color: var(--text);
   background: var(--bg);
 }
+/* Tema claro: mismos tonos marfil y grafito, invertidos. Se elige en Personas → Apariencia. */
+:root[data-theme='light'] {
+  --bg: #f6f4ef;
+  --surface: rgb(255 255 255 / 0.94);
+  --surface-solid: #ffffff;
+  --surface-2: #efece5;
+  --chart-primary: #2b2924;
+  --chart-secondary: #a8a59c;
+  --text: #1c1b18;
+  --muted: #6b6860;
+  --border: #dedad1;
+  --accent: #23211d;
+  --accent-soft: #ebe6da;
+  --accent-text: #fbfaf7;
+  --warn: #9a6a12;
+  --warn-soft: #f7ecd4;
+  --danger: #b4392d;
+  --danger-soft: #f8e1dd;
+  --ok: #2f7a4f;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 20px rgb(0 0 0 / 0.06);
+  --bar-bg: rgb(250 249 245 / 0.92);
+  --glow: rgb(255 255 255 / 0.7);
+  --watermark-opacity: 0.05;
+  --watermark-filter: invert(1);
+  --ring-track: #e4e0d6;
+  color-scheme: light;
+}
 
 * { box-sizing: border-box; }
 /* iPhone: sin zoom con doble toque (se conserva el pellizco para ampliar) ni agrandar el texto al girar. */
@@ -36,7 +68,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
 body {
   margin: 0;
   background:
-    radial-gradient(ellipse 80% 60% at 70% 0%, rgb(255 255 255 / 0.045), transparent 60%),
+    radial-gradient(ellipse 80% 60% at 70% 0%, var(--glow), transparent 60%),
     var(--bg);
   background-attachment: fixed;
 }
@@ -50,7 +82,8 @@ body::before {
   width: min(48vw, 640px);
   height: 82vh;
   background: url('/brand/h-watermark.png') no-repeat center / contain;
-  opacity: 0.075;
+  opacity: var(--watermark-opacity);
+  filter: var(--watermark-filter);
   pointer-events: none;
   z-index: 0;
 }
@@ -67,7 +100,7 @@ small, .muted { color: var(--muted); }
 /* Layout */
 .app { display: flex; min-height: 100vh; }
 .sidebar {
-  width: 220px; flex-shrink: 0; border-right: 1px solid var(--border); background: rgb(14 14 15 / 0.9);
+  width: 220px; flex-shrink: 0; border-right: 1px solid var(--border); background: var(--bar-bg);
   padding: 1rem 0.75rem; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 0.25rem;
 }
 .brand { padding: 0.5rem 0.6rem 1.4rem; }
@@ -77,6 +110,8 @@ small, .muted { color: var(--muted); }
 }
 .brand img { height: 44px; width: auto; display: block; }
 .topbar .brand img { height: 30px; }
+/* El logo es marfil sobre transparente: en el tema claro se invierte para verse oscuro. */
+.brand img, .lock-logo, .welcome-logo { filter: var(--watermark-filter); }
 .tagline {
   font-size: 0.85rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase;
 }
@@ -90,7 +125,7 @@ small, .muted { color: var(--muted); }
 .main { flex: 1; min-width: 0; }
 .topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-  padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--border); background: rgb(11 11 12 / 0.82);
+  padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--border); background: var(--bar-bg);
   backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 5;
 }
 .topbar .brand { display: none; padding: 0; }
@@ -108,7 +143,7 @@ small, .muted { color: var(--muted); }
   .content { padding: 1rem 1rem calc(var(--nav-h) + 1.5rem); }
   .bottom-nav {
     display: flex; position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-h);
-    background: rgb(14 14 15 / 0.94); backdrop-filter: blur(10px); border-top: 1px solid var(--border); z-index: 10;
+    background: var(--bar-bg); backdrop-filter: blur(10px); border-top: 1px solid var(--border); z-index: 10;
     padding-bottom: env(safe-area-inset-bottom);
   }
   .bottom-nav .nav-link {
@@ -349,3 +384,32 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 }
 .info-body { display: flex; flex-direction: column; gap: 0.5rem; color: var(--text); }
 .info-body p { margin: 0; }
+
+/* Anillos de progreso del día */
+.rings { display: flex; align-items: center; justify-content: center; gap: 1.25rem; flex-wrap: wrap; }
+.ring-main { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
+.ring-macros { display: flex; gap: 0.9rem; }
+.ring-macro { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-width: 84px; }
+.ring { position: relative; flex-shrink: 0; }
+.ring svg { display: block; }
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.ring-value { font-family: var(--font-display); font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ring-value.small { font-size: 1.05rem; }
+.ring-sub { font-size: 0.68rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ring-label { font-size: 0.8rem; font-weight: 500; }
+.ring-state { font-size: 0.75rem; color: var(--muted); text-align: center; }
+.ring-state.ok { color: var(--ok); }
+.ring-state.high { color: var(--warn); }
+
+/* Botón flotante para registrar comida (sobre la barra inferior en el celular) */
+.fab {
+  position: fixed; right: 1.1rem; bottom: 1.25rem; z-index: 9; display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.8rem 1.15rem; border-radius: 99px; border: none; cursor: pointer; font: inherit; font-weight: 600;
+  background: var(--accent); color: var(--accent-text); box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+}
+@media (max-width: 760px) { .fab { bottom: calc(var(--nav-h) + 0.9rem + env(safe-area-inset-bottom)); } }
+
+/* Lista de pendientes del día */
+.reminders { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.reminders a { display: flex; align-items: center; gap: 0.5rem; color: var(--text); text-decoration: none; padding: 0.45rem 0.6rem; border-radius: 8px; background: var(--surface-2); }
+.reminders a::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }

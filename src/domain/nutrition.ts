@@ -160,6 +160,28 @@ export function computeNutrition(profile: Profile, currentWeightKg = profile.wei
     },
   ]
 
+  explanations.push({
+    title: 'Azúcar y calidad de los carbohidratos',
+    text:
+      'Los carbohidratos no son el problema en sí: con las mismas calorías se baja de peso igual con más o con menos carbohidratos. ' +
+      'Lo que perjudica es el azúcar libre (azúcar, panela, miel, dulces, tortas, gaseosas y jugos): aporta calorías que no llenan, ' +
+      'facilita comer de más y su exceso se asocia a más peso, caries y, en bebidas azucaradas, a más riesgo de diabetes tipo 2. ' +
+      `La OMS recomienda que sea menos del 10 % de las calorías (~${Math.round((targetKcal * 0.1) / 4)} g de azúcar al día para ti) y, mejor, menos del 5 %. ` +
+      'Prefiere carbohidratos con fibra: fruta entera (el banano está bien; su azúcar viene con fibra), leguminosas, avena, papa, ' +
+      'arroz y arepa en porciones medidas.',
+    confidence: 'alta',
+    sourceIds: ['who2015sugars', 'temorenga2013sugars', 'reynolds2019carbquality', 'gardner2018dietfits'],
+  })
+  if (gentle && profile.age >= 35 && w / (profile.heightCm / 100) ** 2 >= 25) {
+    explanations.push({
+      title: 'Revisar la glucosa',
+      text:
+        'Entre los 35 y 70 años con sobrepeso se recomienda medir la glucosa (glucemia en ayunas o hemoglobina glicosilada) ' +
+        'cada 3 años. Si hay prediabetes, bajar de peso, moverse y reducir el azúcar la previenen o retrasan.',
+      confidence: 'alta',
+      sourceIds: ['uspstf2021diabetes'],
+    })
+  }
   if (gentle) {
     explanations.splice(3, 0, {
       title: 'Proteína después de los 50 o con artritis',

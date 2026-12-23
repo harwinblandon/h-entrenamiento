@@ -65,6 +65,7 @@ const toMacros = (r: Row | number[]): Macros => ({ kcal: r[0], p: r[1], f: r[2],
 const STATE = { r: 'raw', c: 'cooked', a: undefined } as const
 
 const PROTEIN_GROUPS = ['Res', 'Cerdo', 'Pollo', 'Pescado']
+export const STREET_GROUP = 'Comida de calle'
 const STARCH_GROUPS = ['Cereales', 'Tubérculos', 'Leguminosas', 'Preparaciones']
 
 /** Porciones con la mano (guía práctica para quien no pesa la comida; varían con el tamaño de la mano). */
@@ -92,7 +93,8 @@ function fromRaw(f: RawFood, source: Food['source']): Food {
     raw: f.r && toMacros(f.r),
     cooked: f.c && toMacros(f.c),
     fdc: { raw: f.r?.[5], cooked: f.c?.[5] },
-    units: (f.u ?? []).map(([label, s, grams]) => ({ label, state: STATE[s], grams, count: COUNTED.test(label) || undefined })),
+    // La comida de calle se registra siempre por unidad o porción.
+    units: (f.u ?? []).map(([label, s, grams]) => ({ label, state: STATE[s], grams, count: COUNTED.test(label) || f.g === STREET_GROUP || undefined })),
     fatPrompt: f.fat === 1,
     source,
   }
@@ -445,6 +447,22 @@ export interface Feedback {
   text: string
 }
 
+/**
+ * Dulces y bebidas azucaradas: lo que aporta sobre todo azúcar libre (añadida, miel, panela o jugos).
+ * La fruta entera no cuenta: su azúcar viene con fibra y agua y no se asocia a los mismos riesgos.
+ */
+const SWEET_KEYS = new Set([
+  'torta', 'galletas_dulces', 'pan_bocadillo', 'yogur_dulce', 'yogur_griego_dulce', 'gaseosa', 'jugo_naranja',
+  'aguapanela', 'chocolate_bebida', 'bebida_almendras_dulce', 'natilla', 'arroz_leche', 'avena_bebida', 'oblea_arequipe',
+])
+
+export function isSweet(foodKey: string, group?: string): boolean {
+  return group === 'Dulces' || SWEET_KEYS.has(foodKey)
+}
+
+/** Tope de calorías de dulces: la OMS recomienda que el azúcar libre sea menos del 10 % (idealmente 5 %). */
+export const SWEETS_MAX_PCT = 0.1
+
 /** Proteína aproximada de una palma de carne, pollo o pescado cocido. */
 export const PALM_PROTEIN_G = 25
 
@@ -474,6 +492,17 @@ export function dayFeedback(t: Macros, target: DayTargets, entries: FoodLog[], g
     })
   } else {
     out.push({ tone: 'ok', text: 'Proteína cubierta.' })
+  }
+
+  const sweets = entries.filter((e) => isSweet(e.foodKey, groups.get(e.foodKey))).reduce((s, e) => s + entryMacros(e).kcal, 0)
+  const sweetsPct = sweets / target.kcal
+  if (sweetsPct > SWEETS_MAX_PCT) {
+    out.push({
+      tone: 'warn',
+      text:
+        `Dulces y bebidas azucaradas: ~${Math.round(sweets)} kcal (${Math.round(sweetsPct * 100)} % de tus calorías). ` +
+        `Lo recomendado es menos del 10 % (~${Math.round(target.kcal * SWEETS_MAX_PCT)} kcal), mejor 5 %. Cámbialos por fruta entera, yogur natural o café sin azúcar.`,
+    })
   }
 
   const veg = entries.some((e) => groups.get(e.foodKey) === 'Verduras')

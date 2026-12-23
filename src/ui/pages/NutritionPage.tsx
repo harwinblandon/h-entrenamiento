@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { db } from '../../db/db'
 import { GOAL_LABELS } from '../../domain/labels'
 import { computeNutrition } from '../../domain/nutrition'
@@ -28,7 +28,8 @@ function weightSourceText(ws: WeightStatus): string {
 
 export function NutritionPage() {
   const { active } = useActiveProfile()
-  const [tab, setTabState] = useState(readTab)
+  const [params] = useSearchParams()
+  const [tab, setTabState] = useState(() => (params.get('registrar') ? 'log' : readTab()))
   const setTab = (t: 'log' | 'targets') => {
     setTabState(t)
     try {

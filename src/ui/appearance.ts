@@ -33,3 +33,50 @@ export function applyFont(id: string) {
     // Sin almacenamiento: la elección dura solo esta sesión.
   }
 }
+
+// --- Tema ---------------------------------------------------------------------------------------------
+
+export type Theme = 'system' | 'dark' | 'light'
+export const THEME_OPTIONS: { id: Theme; label: string }[] = [
+  { id: 'system', label: 'Como el celular' },
+  { id: 'light', label: 'Claro' },
+  { id: 'dark', label: 'Oscuro' },
+]
+
+const THEME_KEY = 'app.theme'
+const media = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : undefined
+
+export function storedTheme(): Theme {
+  try {
+    const t = localStorage.getItem(THEME_KEY)
+    return t === 'dark' || t === 'light' ? t : 'system'
+  } catch {
+    return 'system'
+  }
+}
+
+function resolve(theme: Theme): 'dark' | 'light' {
+  return theme === 'system' ? (media?.matches ? 'light' : 'dark') : theme
+}
+
+function paint(theme: Theme) {
+  const t = resolve(theme)
+  document.documentElement.dataset.theme = t
+  // Color de la barra del navegador y del sistema.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f6f4ef' : '#0b0b0c')
+}
+
+export function applyTheme(theme: Theme) {
+  paint(theme)
+  try {
+    localStorage.setItem(THEME_KEY, theme)
+  } catch {
+    // Sin almacenamiento: la elección dura solo esta sesión.
+  }
+}
+
+/** Aplica el tema guardado y sigue los cambios del sistema cuando se eligió «Como el celular». */
+export function initTheme() {
+  paint(storedTheme())
+  media?.addEventListener('change', () => storedTheme() === 'system' && paint('system'))
+}

@@ -11,6 +11,7 @@ import {
   parseFoodDb,
   per100For,
   searchFoods,
+  isSweet,
   type FoodDbJson,
 } from './food'
 import type { FoodLog } from './types'
@@ -101,6 +102,14 @@ describe('retroalimentación del día', () => {
     expect(fb.some((f) => f.text.includes('verduras'))).toBe(true)
   })
 
+  it('avisa cuando los dulces pasan del 10 % de las calorías, pero no por la fruta', () => {
+    const totalsOf = (es: FoodLog[]) => es.map(entryMacros).reduce((a, b) => ({ kcal: a.kcal + b.kcal, p: a.p + b.p, f: a.f + b.f, c: a.c + b.c, fib: a.fib + b.fib }))
+    const sweet = [entry('torta', 120), entry('azucar', 20)]
+    expect(dayFeedback(totalsOf(sweet), targets, sweet, groups, false).some((f) => f.text.startsWith('Dulces'))).toBe(true)
+    const fruit = [entry('banano', 360)]
+    expect(dayFeedback(totalsOf(fruit), targets, fruit, groups, false).some((f) => f.text.startsWith('Dulces'))).toBe(false)
+  })
+
   it('al cerrar el día juzga las calorías', () => {
     const entries = [entry('arroz_blanco', 300)]
     const fb = dayFeedback(entryMacros(entries[0]), targets, entries, groups, true)
@@ -145,5 +154,18 @@ describe('productos con etiqueta', () => {
   it('encuentra productos por código de barras', () => {
     const foods = [{ ...food('banano'), key: 'shared:1', barcode: '7701234567890', source: 'shared' as const }, ...fdb.foods]
     expect(searchFoods(foods, '7701234567890').map((f) => f.key)).toEqual(['shared:1'])
+  })
+})
+
+describe('comida de calle', () => {
+  it('trae las preparaciones típicas, se registran por unidad y los postres cuentan como dulces', () => {
+    const street = fdb.foods.filter((f) => f.group === 'Comida de calle')
+    expect(street.length).toBeGreaterThanOrEqual(20)
+    for (const k of ['empanada', 'bunuelo', 'natilla', 'chorizo_arepa', 'chuzo_pollo', 'perro_caliente', 'salchipapa', 'bandeja_paisa']) {
+      expect(food(k).group, k).toBe('Comida de calle')
+      expect(food(k).units[0].count, k).toBe(true)
+    }
+    expect(searchFoods(fdb.foods, 'chuzo')[0].key).toMatch(/^chuzo/)
+    expect(isSweet('natilla')).toBe(true)
   })
 })

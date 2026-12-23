@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { activePlan, db } from '../../db/db'
 import { EXPERIENCE_LABELS, GOAL_LABELS } from '../../domain/labels'
-import { computeNutrition } from '../../domain/nutrition'
 import { evaluateSafety } from '../../domain/safety'
 import { activitySummary, nextSession, todayISO, WEEKLY_ACTIVITY_GOAL, WEIGHINS_TO_CONFIRM, weightStatus, weightTrend } from '../../domain/schedule'
 import type { BodyLog, Plan, Profile, WorkoutLog } from '../../domain/types'
@@ -14,6 +13,8 @@ import { BackupReminder } from '../components/BackupReminder'
 import { Info } from '../components/Info'
 import { CycleComplete } from '../components/CycleComplete'
 import { PlanChangesAlert } from '../components/PlanChangesAlert'
+import { MacroRings } from '../components/MacroRings'
+import { useToday } from '../today'
 
 interface Step {
   done: boolean
@@ -262,7 +263,6 @@ export function Dashboard() {
   const next = plan ? nextSession(plan, workouts) : null
   const finished = plan ? workouts.filter((w) => w.planId === plan.id && w.finishedAt).length : 0
   const ws = weightStatus(bodyLogs, active.weightKg)
-  const nutrition = computeNutrition(active, ws.weightKg)
 
   return (
     <div className="stack">
@@ -295,6 +295,8 @@ export function Dashboard() {
       {plan && <PlanChangesAlert plan={plan} profile={active} />}
 
       <FirstSteps profile={active} plan={plan} workouts={workouts} logs={bodyLogs} />
+
+      <TodayCard profile={active} weightConfirmed={ws.confirmed} />
 
       <div className="grid">
         <div className="card stack-sm">
@@ -336,38 +338,36 @@ export function Dashboard() {
 
         <ActivityCard key={`act-${active.id}`} profile={active} logs={bodyLogs} />
 
-        {!nutrition.hidden && (
-          <div className="card stack-sm">
-            <div className="spread">
-              <h2 style={{ margin: 0 }}>Nutrición diaria sugerida</h2>
-              {!ws.confirmed && <span className="badge warn">Peso sin confirmar</span>}
-            </div>
-            <div className="stat">
-              <span className="value">{nutrition.targetKcal.toLocaleString('es')} kcal</span>
-              <span className="sub">
-                Estimación inicial con {ws.weightKg} kg · {GOAL_LABELS[active.goal]}
-              </span>
-            </div>
-            <table>
-              <tbody>
-                <tr>
-                  <td>Proteína</td>
-                  <td className="r">{nutrition.proteinG} g</td>
-                </tr>
-                <tr>
-                  <td>Grasas</td>
-                  <td className="r">{nutrition.fatG} g</td>
-                </tr>
-                <tr>
-                  <td>Carbohidratos</td>
-                  <td className="r">{nutrition.carbsG} g</td>
-                </tr>
-              </tbody>
-            </table>
-            <Link to="/nutricion">Ver detalle y explicación</Link>
-          </div>
-        )}
       </div>
+    </div>
+  )
+}
+
+/** Lo de hoy de un vistazo: cuánto se ha comido frente a la meta y lo que falta por hacer. */
+function TodayCard({ profile, weightConfirmed }: { profile: Profile; weightConfirmed: boolean }) {
+  const today = useToday(profile)
+  if (!today.loaded || (!today.targets && today.reminders.length === 0)) return null
+  return (
+    <div className="card stack-sm">
+      <div className="spread">
+        <h2 style={{ margin: 0 }}>Hoy</h2>
+        {today.targets && !weightConfirmed && <span className="badge warn">Peso sin confirmar</span>}
+      </div>
+      {today.targets && <MacroRings eaten={today.eaten} targets={today.targets} />}
+      {today.reminders.length > 0 && (
+        <ul className="reminders">
+          {today.reminders.map((r) => (
+            <li key={r.id}>
+              <Link to={r.to}>{r.text}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {today.targets && (
+        <Link className="btn primary block" to="/nutricion?registrar=1">
+          + Registrar comida
+        </Link>
+      )}
     </div>
   )
 }

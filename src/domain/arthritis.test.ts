@@ -64,3 +64,10 @@ describe('artritis', () => {
     expect(computeNutrition(profile({ arthritis: false, age: 30 })).proteinPerKg).toBe(2.2)
   })
 })
+
+describe('azúcar', () => {
+  it('explica la calidad de los carbohidratos y sugiere revisar la glucosa', () => {
+    const titles = computeNutrition(profile()).explanations.map((x) => x.title)
+    expect(titles).toEqual(expect.arrayContaining(['Azúcar y calidad de los carbohidratos', 'Revisar la glucosa']))
+  })
+})

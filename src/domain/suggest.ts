@@ -1,4 +1,4 @@
-import { add, cookedPer100Raw, defaultState, per100For, scale, ZERO, type Food } from './food'
+import { add, cookedPer100Raw, defaultState, isSweet, per100For, scale, ZERO, type Food } from './food'
 import type { FoodState, Macros } from './types'
 
 /**
@@ -22,7 +22,8 @@ const CARB_GROUPS_OK = new Set(['Cereales', 'Tubérculos', 'Leguminosas', 'Fruta
 
 /** Papel del alimento según de dónde vienen sus calorías. */
 export function foodRole(f: Food): Role | undefined {
-  if (f.source === 'usda' || f.group === 'Verduras' || f.group === 'Bebidas') return undefined
+  // Los dulces no se sugieren aunque la persona los coma seguido.
+  if (f.source === 'usda' || f.group === 'Verduras' || f.group === 'Bebidas' || isSweet(f.key, f.group)) return undefined
   const m = per100For(f, defaultState(f))
   if (m.kcal < 20) return undefined
   const p = (m.p * 4) / m.kcal
