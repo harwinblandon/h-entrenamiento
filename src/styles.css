@@ -33,6 +33,7 @@
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
+  --band: #e8925a;
 }
 /* Tema claro: mismos tonos marfil y grafito, invertidos. Se elige en Personas → Apariencia. */
 :root[data-theme='light'] {
@@ -59,6 +60,7 @@
   --watermark-opacity: 0.05;
   --watermark-filter: invert(1);
   --ring-track: #e4e0d6;
+  --band: #c2622b;
   color-scheme: light;
 }
 
@@ -337,6 +339,7 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .illustration-figure { margin: 0; width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem; background: var(--surface-2); }
 .illustration-frames { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
 .illustration-frames > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 0; }
+.illustration-frames img, .illustration-loop img { filter: var(--watermark-filter); }
 .illustration-frames img { width: 100%; max-width: 220px; height: auto; aspect-ratio: 1; object-fit: contain; }
 .illustration-frames > div > span { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .illustration-arrow { color: var(--muted); font-size: 1.2rem; }
@@ -413,3 +416,39 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .reminders { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .reminders a { display: flex; align-items: center; gap: 0.5rem; color: var(--text); text-decoration: none; padding: 0.45rem 0.6rem; border-radius: 8px; background: var(--surface-2); }
 .reminders a::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }
+
+/* Cómo se hace: ilustraciones alternadas en bucle y muñequitos animados. */
+.illustration-loop { position: relative; width: 100%; max-width: 260px; aspect-ratio: 1; margin: 0 auto; }
+.illustration-loop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.illustration-loop img + img { animation: illustration-swap 3.4s ease-in-out infinite; }
+@keyframes illustration-swap { 0%, 12% { opacity: 0; } 30%, 58% { opacity: 1; } 76%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .illustration-loop img + img { animation: none; opacity: 0; } }
+.anim { display: block; width: 100%; max-width: 300px; margin: 0 auto; }
+.illustration-frames .anim { max-width: 220px; }
+.anim-body { fill: none; stroke: var(--text); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.anim-body.far { opacity: 0.4; }
+.anim-head { fill: var(--surface-2); stroke: var(--text); stroke-width: 3; }
+.anim-floor { stroke: var(--border); stroke-width: 1.5; }
+.anim-prop { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; opacity: 0.7; }
+.anim-prop.dashed { stroke-dasharray: 3 3; opacity: 0.5; }
+.anim-band { fill: none; stroke: var(--band); stroke-width: 1.8; stroke-linecap: round; }
+.anim-anchor { fill: var(--band); }
+.anim-weight { stroke: var(--text); stroke-width: 4; stroke-linecap: round; }
+.anim-note { fill: var(--muted); font-size: 6px; }
+/* Personaje animado (prototipo). */
+:root { --char-skin: #d9a982; --char-shirt: #3f7cac; --char-shorts: #2b2f38; --char-hair: #3a2a22; --char-shoe: #f1f1ee; --char-line: #141416; }
+.char-line, .char-skin, .char-shirt, .char-shorts, .char-shoe { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.char-line { stroke: var(--char-line); }
+.char-skin { stroke: var(--char-skin); }
+.char-shirt { stroke: var(--char-shirt); }
+.char-shorts { stroke: var(--char-shorts); }
+.char-shoe { stroke: var(--char-shoe); }
+.char-line-fill { fill: var(--char-line); }
+.char-skin-fill { fill: var(--char-skin); }
+.char-shirt-fill { fill: var(--char-shirt); }
+.char-hair-fill { fill: var(--char-hair); }
+.char-outlined { stroke: var(--char-line); stroke-width: 1.6; }
+.char-eye { fill: var(--char-line); }
+.char-far { filter: brightness(0.72); }
+.char-shorts-fill { fill: var(--char-shorts); }
+.char-weight { stroke: #5b5f66; stroke-width: 4.5; stroke-linecap: round; }
