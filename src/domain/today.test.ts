@@ -32,6 +32,14 @@ describe('recordatorios del día', () => {
     expect(todayReminders({ ...base, now: at('2026-12-23T18:00:00') }).map((r) => r.id)).toEqual(['protein'])
   })
 
+  it('a las 3 p. m. exige la mitad de la proteína y en la noche el 70 %', () => {
+    const base = { workouts: [], daysPerWeek: 3, entries: 3, targets }
+    const ids = (p: number, time: string) => todayReminders({ ...base, eaten: { kcal: 1000, p, f: 30, c: 100, fib: 5 }, now: at(time) }).map((r) => r.id)
+    expect(ids(65, '2026-12-23T15:00:00')).toEqual([])
+    expect(ids(55, '2026-12-23T15:00:00')).toEqual(['protein'])
+    expect(ids(75, '2026-12-23T20:00:00')).toContain('protein')
+  })
+
   it('avisa si no hay nada registrado o si se pasó en grasa o calorías', () => {
     expect(todayReminders({ workouts: [], daysPerWeek: 3, eaten: none, entries: 0, targets, now: at('2026-12-23T12:00:00') }).map((r) => r.id)).toEqual(['log'])
     const over = { kcal: 2300, p: 130, f: 80, c: 230, fib: 20 }

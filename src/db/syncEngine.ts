@@ -28,6 +28,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore'
 import { liveQuery, type Subscription } from 'dexie'
+import type { PushFacts } from '../domain/pushFacts'
 import type { FoodLabel, FoodReport, SharedFood, SharedFoodVersion } from '../domain/types'
 import { clearLocalData, db, migrateProfile } from './db'
 import { decideRemote, markRemoteDelete, REMOTE, stripSyncFields, SYNCED_TABLES, type SyncedTable } from './syncMiddleware'
@@ -414,6 +415,8 @@ export async function resetPassword(email: string) {
 
 /** Cierra sesión y borra los datos de este dispositivo (siguen en la nube). */
 export async function signOutAndClear() {
+  // Este celular deja de recibir los recordatorios de la cuenta.
+  await disablePush().catch(() => undefined)
   stopSync()
   await signOut(auth)
   await clearLocalData()
@@ -436,6 +439,9 @@ export async function deleteAccountAndData() {
       await batch.commit()
     }
     await deleteDoc(doc(fs, 'members', current.uid)).catch(() => undefined)
+    const tokens = await getDocs(collection(fs, 'users', current.uid, 'pushTokens'))
+    for (const d of tokens.docs) await deleteDoc(d.ref)
+    await deleteDoc(doc(fs, 'users', current.uid, 'push', 'state')).catch(() => undefined)
     stopSync()
     await deleteUser(current)
   } catch (e) {
@@ -548,4 +554,71 @@ export async function resolveFoodReport(id: string) {
 export async function deleteSharedFood(id: string) {
   await deleteDoc(doc(fs, 'sharedFoods', id))
   await db.sharedFoods.delete(id)
+}
+
+// --- Recordatorios por notificación ---------------------------------------------------------------------
+// users/{uid}/pushTokens/{id}: un documento por celular, con su token y la persona activa en él.
+// users/{uid}/push/state: resumen del día de cada persona (ver domain/pushFacts.ts).
+
+const PUSH_TOKEN_KEY = 'push.token'
+
+const storedPushToken = () => {
+  try {
+    return localStorage.getItem(PUSH_TOKEN_KEY) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function tokenId(token: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
+  return [...new Uint8Array(hash)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** Este celular tiene los recordatorios activados (con la cuenta abierta). */
+export const pushEnabled = () => !!user && !!storedPushToken()
+
+/** Pide el token de notificaciones de este celular y lo guarda en la cuenta, ligado a la persona activa. */
+export async function enablePush(vapidKey: string, registration: ServiceWorkerRegistration, profileId: string) {
+  if (!user) throw new Error('Inicia sesión en tu cuenta para recibir recordatorios.')
+  const { getMessaging, getToken } = await import('firebase/messaging')
+  const token = await getToken(getMessaging(app), { vapidKey, serviceWorkerRegistration: registration })
+  if (!token) throw new Error('El celular no entregó un permiso de notificaciones.')
+  await setDoc(doc(fs, 'users', user.uid, 'pushTokens', await tokenId(token)), {
+    token,
+    profileId,
+    createdAt: serverTimestamp(),
+  })
+  try {
+    localStorage.setItem(PUSH_TOKEN_KEY, token)
+  } catch {
+    // Sin almacenamiento: se volverá a pedir el token la próxima vez.
+  }
+}
+
+/** Cambia la persona de la que recibe recordatorios este celular. */
+export async function updatePushProfile(profileId: string) {
+  const token = storedPushToken()
+  if (!user || !token) return
+  await setDoc(doc(fs, 'users', user.uid, 'pushTokens', await tokenId(token)), { profileId }, { merge: true })
+}
+
+export async function disablePush() {
+  const token = storedPushToken()
+  if (!token) return
+  try {
+    localStorage.removeItem(PUSH_TOKEN_KEY)
+  } catch {
+    // Sin almacenamiento: no afecta.
+  }
+  if (user) await deleteDoc(doc(fs, 'users', user.uid, 'pushTokens', await tokenId(token))).catch(() => undefined)
+  const { getMessaging, deleteToken } = await import('firebase/messaging')
+  await deleteToken(getMessaging(app)).catch(() => undefined)
+}
+
+/** Publica el resumen del día de una persona (sin campos vacíos, que Firestore no acepta). */
+export async function publishPushFacts(profileId: string, facts: PushFacts) {
+  if (!user) return
+  const clean = JSON.parse(JSON.stringify(facts)) as PushFacts
+  await setDoc(doc(fs, 'users', user.uid, 'push', 'state'), { profiles: { [profileId]: clean }, updatedAt: serverTimestamp() }, { merge: true })
 }

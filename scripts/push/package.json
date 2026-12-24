@@ -1,0 +1,13 @@
+{
+  "name": "recordatorios",
+  "private": true,
+  "type": "module",
+  "description": "Envía los recordatorios por notificación (tarea programada de GitHub Actions).",
+  "scripts": {
+    "send": "tsx send.ts"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "tsx": "^4.19.0"
+  }
+}

@@ -5,8 +5,10 @@ import { totals, ZERO, type DayTargets } from '../domain/food'
 import { computeNutrition } from '../domain/nutrition'
 import { todayISO, weightStatus } from '../domain/schedule'
 import { todayReminders, type Reminder } from '../domain/today'
+import type { PushFacts } from '../domain/pushFacts'
 import type { Macros, Profile } from '../domain/types'
 import { useActiveProfile } from './activeProfile'
+import { useSync } from './sync'
 
 /** Fuerza un nuevo cálculo cada pocos minutos: los recordatorios dependen de la hora del día. */
 function useClock(ms = 5 * 60 * 1000) {
@@ -29,6 +31,8 @@ export interface TodayState {
   eaten: Macros
   entries: number
   reminders: Reminder[]
+  /** Resumen para los recordatorios por notificación. */
+  facts?: PushFacts
 }
 
 /** Lo comido hoy, las metas y lo que falta por hacer, para la persona activa. */
@@ -56,7 +60,22 @@ export function useToday(profile?: Profile): TodayState {
     targets,
     now,
   })
-  return { loaded: true, targets, eaten, entries: foodLogs.length, reminders }
+  const lastWorkoutAt = workouts
+    .map((w) => w.finishedAt)
+    .filter((d): d is string => !!d)
+    .sort()
+    .at(-1)
+  const facts: PushFacts = {
+    name: profile.name,
+    date,
+    eaten: { kcal: Math.round(eaten.kcal), p: Math.round(eaten.p), f: Math.round(eaten.f), c: Math.round(eaten.c) },
+    entries: foodLogs.length,
+    targets,
+    hasPlan: !!plan,
+    lastWorkoutAt,
+    daysPerWeek: profile.daysPerWeek,
+  }
+  return { loaded: true, targets, eaten, entries: foodLogs.length, reminders, facts }
 }
 
 // --- Número en el ícono de la app ----------------------------------------------------------------------
@@ -102,5 +121,34 @@ export function AppBadge() {
     if (!today.loaded || !badgeSupported()) return
     setBadge(count)
   }, [today.loaded, count, refresh])
+
+  // Con los recordatorios activados, el resumen del día sube a la nube cuando cambia.
+  const { engine, status } = useSync()
+  const factsJson = today.facts ? JSON.stringify(today.facts) : ''
+  const profileId = active?.id
+  const signedIn = status.state !== 'signed-out'
+  useEffect(() => {
+    if (!engine || !signedIn || !profileId || !factsJson || !engine.pushEnabled()) return
+    const key = `push.facts.${profileId}`
+    try {
+      if (localStorage.getItem(key) === factsJson) return
+    } catch {
+      // Sin almacenamiento: se publica igual.
+    }
+    const t = setTimeout(() => {
+      void engine
+        .publishPushFacts(profileId, JSON.parse(factsJson) as PushFacts)
+        .then(() => engine.updatePushProfile(profileId))
+        .then(() => {
+          try {
+            localStorage.setItem(key, factsJson)
+          } catch {
+            // Sin almacenamiento: no afecta.
+          }
+        })
+        .catch(() => {})
+    }, 2000)
+    return () => clearTimeout(t)
+  }, [engine, signedIn, profileId, factsJson, refresh])
   return null
 }

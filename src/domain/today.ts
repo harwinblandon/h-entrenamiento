@@ -59,7 +59,9 @@ export function todayReminders(input: {
     } else {
       if (input.eaten.kcal > t.kcal * 1.1) out.push({ id: 'kcal_high', text: 'Ya pasaste tus calorías del día', to: '/nutricion' })
       if (input.eaten.f > t.fatG * 1.15) out.push({ id: 'fat', text: 'Vas alto en grasa hoy', to: '/nutricion' })
-      if (hour >= 17 && input.eaten.p < t.proteinG * 0.7) {
+      // A media tarde se espera ~la mitad de la proteína del día; en la noche, la mayor parte.
+      const proteinFloor = hour >= 19 ? 0.7 : hour >= 15 ? 0.5 : 0
+      if (input.eaten.p < t.proteinG * proteinFloor) {
         out.push({ id: 'protein', text: `Te faltan ${Math.round(t.proteinG - input.eaten.p)} g de proteína`, to: '/nutricion' })
       }
       if (hour >= 20 && input.eaten.kcal < t.kcal * 0.75) out.push({ id: 'kcal_low', text: 'Vas bajo en calorías hoy', to: '/nutricion' })

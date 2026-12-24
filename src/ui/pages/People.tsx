@@ -10,7 +10,9 @@ import { applyFont, applyTheme, FONT_OPTIONS, storedFont, storedTheme, THEME_OPT
 import { loadTimerPrefs, playRestEnd, saveTimerPrefs, unlockAudio, type TimerPrefs } from '../sound'
 import { AccountCard } from '../components/AccountCard'
 import { Info } from '../components/Info'
-import { BADGE_REFRESH, badgePermission, badgeSupported } from '../today'
+import { BADGE_REFRESH, badgePermission } from '../today'
+import { useSync } from '../sync'
+import { VAPID_KEY } from '../../pushConfig'
 
 function TimerSettings() {
   const [prefs, setPrefs] = useState(loadTimerPrefs)
@@ -174,7 +176,7 @@ export function People() {
 
       <TimerSettings />
 
-      <BadgeCard />
+      <RemindersCard />
 
       <div className="card stack-sm">
         <h2>Apariencia</h2>
@@ -269,53 +271,99 @@ export function People() {
   )
 }
 
-/** Activa el número de pendientes en el ícono de la app, como el de las apps de mensajes. */
-function BadgeCard() {
+/**
+ * Recordatorios por notificación (como los de Duolingo): entrenar, registrar comidas, proteína baja,
+ * grasa alta. Los envía una tarea programada tres veces al día; además, el ícono muestra el número
+ * de pendientes donde el celular lo permite.
+ */
+function RemindersCard() {
+  const { active } = useActiveProfile()
+  const { enabled, status, engine } = useSync()
   const [permission, setPermission] = useState(badgePermission)
-  const supported = badgeSupported()
-  const installed = isInstalled()
-  const on = supported && permission === 'granted'
+  const [on, setOn] = useState(() => !!engine?.pushEnabled())
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
 
-  let status: string
-  if (on) status = installed ? 'Activado' : 'Activado (instala la app para verlo)'
-  else if (!supported) status = 'Este navegador no lo permite'
-  else if (permission === 'denied') status = 'Bloqueado en los ajustes del celular'
-  else status = 'Desactivado'
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  const installed = isInstalled()
+  const supported = typeof Notification !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window
+  const signedIn = status.state !== 'signed-out'
+  const isOn = on || !!engine?.pushEnabled()
+
+  let note: string | undefined
+  if (!enabled || !VAPID_KEY) note = 'Pendientes de configurar en la app.'
+  else if (import.meta.env.DEV) note = 'Solo funcionan en la versión publicada.'
+  else if (ios && !installed) note = 'En iPhone, primero agrega la app a la pantalla de inicio y ábrela desde ese ícono.'
+  else if (!supported) note = 'Este navegador no permite notificaciones.'
+  else if (!signedIn) note = 'Inicia sesión en tu cuenta (arriba) para activarlos.'
+  else if (permission === 'denied') note = 'Las notificaciones están bloqueadas en los ajustes del celular para esta app.'
+
+  async function activate() {
+    if (!engine || !active) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      const p = await Notification.requestPermission()
+      setPermission(p)
+      if (p !== 'granted') return
+      const reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('La app aún no termina de instalarse. Recárgala e intenta de nuevo.')), 8000)),
+      ])
+      await engine.enablePush(VAPID_KEY, reg, active.id)
+      try {
+        localStorage.removeItem(`push.facts.${active.id}`)
+      } catch {
+        // Sin almacenamiento: no afecta.
+      }
+      setOn(true)
+      window.dispatchEvent(new Event(BADGE_REFRESH))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function deactivate() {
+    if (!engine) return
+    setBusy(true)
+    await engine.disablePush().catch(() => undefined)
+    setOn(false)
+    setBusy(false)
+  }
 
   return (
     <div className="card stack-sm">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>Número en el ícono</h2>
-        <Info title="Número en el ícono">
+        <h2 style={{ margin: 0 }}>Recordatorios</h2>
+        <Info title="Recordatorios">
           <p>
-            El ícono de la app muestra cuántas cosas tienes pendientes hoy: entrenar, registrar comidas, proteína baja o
-            grasa alta.
+            Te llega un aviso si te toca entrenar, si no has registrado comidas, si vas bajo de proteína o alto en grasa. Se
+            revisa hacia las 10 a. m., 3 p. m. y 8 p. m. (hora de Colombia), y solo llega si hay algo pendiente.
           </p>
           <p>
-            En iPhone primero instálala: en Safari toca Compartir → «Agregar a pantalla de inicio», ábrela desde ese ícono y
-            activa el permiso aquí. En computador funciona en Chrome y Edge con la app instalada. Android aún no lo permite
-            para apps web.
+            Son de la persona activa en este celular y usan lo último que la app sincronizó: ábrela de vez en cuando para que
+            estén al día.
           </p>
-          <p>El número se actualiza cada vez que abres la app o registras algo.</p>
+          <p>
+            En iPhone funcionan con la app agregada a la pantalla de inicio (Safari → Compartir → «Agregar a pantalla de
+            inicio»). En Android el ícono muestra además un punto mientras haya un aviso sin leer.
+          </p>
         </Info>
       </div>
-      <span className="muted">{status}</span>
-      {supported && permission === 'default' && typeof Notification !== 'undefined' && (
-        <button
-          type="button"
-          className="btn"
-          onClick={async () => {
-            try {
-              setPermission(await Notification.requestPermission())
-              window.dispatchEvent(new Event(BADGE_REFRESH))
-            } catch {
-              setPermission(badgePermission())
-            }
-          }}
-        >
-          Activar
-        </button>
-      )}
+      <span className="muted">{note ?? (isOn ? `Activados para ${active?.name ?? 'la persona activa'}` : 'Desactivados')}</span>
+      {!note &&
+        (isOn ? (
+          <button type="button" className="btn" disabled={busy} onClick={() => void deactivate()}>
+            Desactivar
+          </button>
+        ) : (
+          <button type="button" className="btn primary" disabled={busy || !active} onClick={() => void activate()}>
+            {busy ? 'Activando…' : 'Activar recordatorios'}
+          </button>
+        ))}
+      {error && <div className="alert warn">{error}</div>}
     </div>
   )
 }

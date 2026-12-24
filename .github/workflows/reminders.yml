@@ -1,0 +1,45 @@
+# Recordatorios por notificación: revisa el resumen del día de cada cuenta y avisa a quien tenga
+# algo pendiente. Gratis en repositorios públicos. Horas en UTC (Colombia = UTC−5):
+# 15:00 → 10:00 a. m. · 20:00 → 3:00 p. m. · 01:00 → 8:00 p. m.
+# GitHub puede retrasar unos minutos las tareas programadas.
+name: Recordatorios
+
+on:
+  schedule:
+    - cron: '0 15 * * *'
+    - cron: '0 20 * * *'
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Solo mostrar qué se enviaría (no envía nada)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recordatorios
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: scripts/push
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/push/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run send
+        env:
+          TZ: America/Bogota
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}

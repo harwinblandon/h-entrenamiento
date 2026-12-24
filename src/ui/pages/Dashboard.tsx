@@ -281,6 +281,9 @@ export function Dashboard() {
         </Link>
       </div>
 
+      {/* El avance del día va primero: es lo que la persona viene a ver. */}
+      <TodayCard profile={active} weightConfirmed={ws.confirmed} />
+
       {safety.level !== 'ok' && (
         <div className={`alert ${safety.level === 'clearance_required' ? 'danger' : 'warn'}`}>
           <ul>
@@ -296,8 +299,6 @@ export function Dashboard() {
       {plan && <PlanChangesAlert plan={plan} profile={active} />}
 
       <FirstSteps profile={active} plan={plan} workouts={workouts} logs={bodyLogs} />
-
-      <TodayCard profile={active} weightConfirmed={ws.confirmed} />
 
       <div className="grid">
         <div className="card stack-sm">
