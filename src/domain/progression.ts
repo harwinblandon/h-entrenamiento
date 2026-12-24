@@ -1,3 +1,4 @@
+import { loadText, setLoad, usesBallast } from './ballast'
 import { getExercise, isLoadless, progressionHint } from './exercises'
 import type { Exercise, LoggedExercise, LoggedSet, Muscle, WorkoutLog } from './types'
 
@@ -15,7 +16,7 @@ export function estimate1RM(weight: number, reps: number, rir: number): number {
 }
 
 export function bestE1RM(sets: LoggedSet[]): number {
-  return sets.reduce((best, s) => Math.max(best, estimate1RM(s.weight, s.reps, s.rir)), 0)
+  return sets.reduce((best, s) => Math.max(best, estimate1RM(setLoad(s), s.reps, s.rir)), 0)
 }
 
 export function roundToIncrement(load: number, increment: number): number {
@@ -83,7 +84,10 @@ export function suggestNextSet(
   ex: Exercise,
 ): SetSuggestion {
   const [lo, hi] = repRange
+  // Sin lastre no hay carga que bajar: se reduce la dificultad como en los ejercicios sin carga.
   const loadless = isLoadless(ex)
+  const easier = loadless || (usesBallast(ex) && set.weight === 0)
+  const kg = (w: number) => loadText(ex, w)
   const step = Math.max(ex.increment, roundToIncrement(set.weight * 0.025, ex.increment))
   const down = (pct: number) => Math.max(0, roundToIncrement(set.weight * (1 - pct), ex.increment))
 
@@ -101,11 +105,11 @@ export function suggestNextSet(
       action: 'reduce',
       weight: w,
       repsTarget: repRange,
-      message: loadless
-        ? `${set.technique === 'deteriorated' ? 'La técnica se deterioró' : `Quedaste por debajo de ${lo} repeticiones`}: reduce la dificultad (una variante o posición más fácil).`
+      message: easier
+        ? `${set.technique === 'deteriorated' ? 'La técnica se deterioró' : `Quedaste por debajo de ${lo} repeticiones`}: reduce la dificultad (${usesBallast(ex) ? 'una banda de asistencia o solo la bajada lenta' : 'una variante o posición más fácil'}).`
         : set.technique === 'deteriorated'
-          ? `La técnica se deterioró: baja a ${fmt(w)} kg y prioriza el control.`
-          : `Quedaste por debajo de ${lo} repeticiones: baja a ${fmt(w)} kg para volver al rango.`,
+          ? `La técnica se deterioró: baja a ${kg(w)} y prioriza el control.`
+          : `Quedaste por debajo de ${lo} repeticiones: baja a ${kg(w)} para volver al rango.`,
     }
   }
   if (set.rir < rir[0] - 1 || (set.rir < rir[0] && set.pain > 0)) {
@@ -114,9 +118,9 @@ export function suggestNextSet(
       action: 'reduce',
       weight: w,
       repsTarget: repRange,
-      message: loadless
+      message: easier
         ? `Estuviste más cerca del fallo de lo previsto (RIR ${set.rir}): reduce un poco la dificultad.`
-        : `Estuviste más cerca del fallo de lo previsto (RIR ${set.rir}): baja a ${fmt(w)} kg.`,
+        : `Estuviste más cerca del fallo de lo previsto (RIR ${set.rir}): baja a ${kg(w)}.`,
     }
   }
   if (set.rir > rir[1] + 1 && set.reps >= hi) {
@@ -126,7 +130,7 @@ export function suggestNextSet(
       repsTarget: repRange,
       message: loadless
         ? `Te sobraron repeticiones (RIR ${set.rir}) en el tope del rango: aumenta la dificultad (${progressionHint(ex)}).`
-        : `Te sobraron repeticiones (RIR ${set.rir}) en el tope del rango: sube a ${fmt(set.weight + step)} kg.`,
+        : `Te sobraron repeticiones (RIR ${set.rir}) en el tope del rango: sube a ${kg(set.weight + step)}.`,
     }
   }
   if (set.rir > rir[1]) {
@@ -134,7 +138,7 @@ export function suggestNextSet(
       action: 'adjust_reps',
       weight: set.weight,
       repsTarget: [Math.min(set.reps + 1, hi + 2), hi + 2],
-      message: `RIR ${set.rir} por encima del objetivo (${rir[0]}–${rir[1]}): mantén ${fmt(set.weight)} kg y haz más repeticiones.`,
+      message: `RIR ${set.rir} por encima del objetivo (${rir[0]}–${rir[1]}): mantén ${kg(set.weight)} y haz más repeticiones.`,
     }
   }
   if (set.pain > 0) {
@@ -149,7 +153,7 @@ export function suggestNextSet(
     action: 'keep',
     weight: set.weight,
     repsTarget: [Math.max(lo, set.reps - 1), hi],
-    message: `Serie dentro de lo previsto: mantén ${fmt(set.weight)} kg.`,
+    message: `Serie dentro de lo previsto: mantén ${kg(set.weight)}.`,
   }
 }
 
@@ -176,7 +180,9 @@ export function recommendLoad(
     return {
       weight: null,
       repsTarget: repRange,
-      reason: isLoadless(ex)
+      reason: usesBallast(ex)
+        ? `Sin registros previos: empieza sin lastre (anota 0) y busca ${hi} repeticiones dejando ~3 en reserva; si aún no llegas, usa una banda de asistencia.`
+        : isLoadless(ex)
         ? `Sin registros previos: elige una variante o dificultad con la que hagas ${hi} repeticiones dejando ~3 en reserva.`
         : `Sin registros previos: elige una carga con la que hagas ${hi} repeticiones dejando ~3 en reserva.`,
     }
@@ -192,7 +198,7 @@ export function recommendLoad(
   }
   if (atLoad.some((s) => s.technique === 'deteriorated') || atLoad.some((s) => s.reps < lo)) {
     const w = roundToIncrement(load * 0.95, ex.increment)
-    const fix = isLoadless(ex) ? 'usa una variante más fácil' : `baja a ${fmt(w)} kg`
+    const fix = isLoadless(ex) || (usesBallast(ex) && load === 0) ? 'usa una variante más fácil' : `baja a ${loadText(ex, w)}`
     return { weight: w, repsTarget: repRange, reason: `La última vez la técnica falló o quedaste bajo ${lo} repeticiones: ${fix} y consolida.` }
   }
 
@@ -214,14 +220,14 @@ export function recommendLoad(
     return {
       weight: w,
       repsTarget: [lo, Math.min(hi, lo + 2)],
-      reason: `Alcanzaste ${top} repeticiones en todas las series con buena técnica: sube a ${fmt(w)} kg y vuelve a ${lo}–${Math.min(hi, lo + 2)}.${note}`,
+      reason: `Alcanzaste ${top} repeticiones en todas las series con buena técnica: sube a ${loadText(ex, w)} y vuelve a ${lo}–${Math.min(hi, lo + 2)}.${note}`,
     }
   }
   const minReps = Math.min(...atLoad.map((s) => s.reps))
   return {
     weight: load,
     repsTarget: [Math.min(minReps + 1, top), top],
-    reason: `Mantén ${fmt(load)} kg y busca sumar repeticiones hasta ${top} en todas las series.`,
+    reason: `Mantén ${loadText(ex, load)} y busca sumar repeticiones hasta ${top} en todas las series.`,
   }
 }
 
@@ -234,6 +240,7 @@ export interface WarmupSet {
 /** Series de aproximación sugeridas; no cuentan como series efectivas. */
 export function warmupSets(workingWeight: number | null, ex: Exercise, firstForMuscle: boolean): WarmupSet[] {
   let scheme: { pct: number; reps: number }[]
+  if (usesBallast(ex)) return []
   if (ex.category === 'compound' && firstForMuscle) scheme = [{ pct: 0.5, reps: 8 }, { pct: 0.7, reps: 4 }, { pct: 0.85, reps: 2 }]
   else if (firstForMuscle) scheme = [{ pct: 0.6, reps: 6 }]
   else if (ex.category === 'compound') scheme = [{ pct: 0.7, reps: 4 }]
@@ -285,7 +292,7 @@ export function summarizeSession(log: WorkoutLog, history: WorkoutLog[]): Sessio
     setsDone += entry.sets.length
     for (const s of entry.sets) {
       totalReps += s.reps
-      tonnage += s.weight * s.reps
+      tonnage += setLoad(s) * s.reps
     }
     for (const m of ex.primary) volumeByMuscle[m] = (volumeByMuscle[m] ?? 0) + entry.sets.length
     for (const m of ex.secondary) volumeByMuscle[m] = (volumeByMuscle[m] ?? 0) + entry.sets.length * 0.5

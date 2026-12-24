@@ -4,6 +4,7 @@ import { ActiveProfileProvider, useActiveProfile } from './activeProfile'
 import { SYNC_LABELS, SyncProvider, useSync } from './sync'
 import { LockScreen } from './components/LockScreen'
 import { AppBadge } from './today'
+import { DataFixes } from './dataFixes'
 import { IconBook, IconChart, IconDumbbell, IconFood, IconHome, IconLock, IconPlan, IconShield, IconUsers } from './components/icons'
 import { AdminPage } from './pages/AdminPage'
 import { Dashboard } from './pages/Dashboard'
@@ -167,6 +168,7 @@ export function App() {
         <ActiveProfileProvider>
           <Shell />
           <AppBadge />
+          <DataFixes />
         </ActiveProfileProvider>
       </SyncProvider>
     </HashRouter>

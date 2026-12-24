@@ -1,4 +1,5 @@
 import { getExercise } from './exercises'
+import { setLoad } from './ballast'
 import { estimate1RM } from './progression'
 import type { BodyLog, LoggedSet, Muscle, Plan, WorkoutLog } from './types'
 import { MUSCLES } from './types'
@@ -38,7 +39,7 @@ export function waistSeries(logs: BodyLog[]): { date: string; waist: number }[] 
 const finishedLogs = (logs: WorkoutLog[]) =>
   logs.filter((l) => l.finishedAt).sort((a, b) => a.finishedAt!.localeCompare(b.finishedAt!))
 
-const e1rm = (s: LoggedSet) => estimate1RM(s.weight, s.reps, s.rir)
+const e1rm = (s: LoggedSet) => estimate1RM(setLoad(s), s.reps, s.rir)
 
 /** Mejor serie para comparar rendimiento: técnica estable y mayor 1RM estimado (o más repeticiones sin carga). */
 function bestSet(sets: LoggedSet[]): LoggedSet | undefined {
@@ -107,7 +108,7 @@ export function personalRecords(logs: WorkoutLog[]): PersonalRecord[] {
           mostReps: { set: s, date },
         }
         if (s.reps > rec.mostReps.set.reps) rec.mostReps = { set: s, date }
-        if (s.technique === 'stable' && s.weight > 0) {
+        if (s.technique === 'stable' && setLoad(s) > 0) {
           const v = e1rm(s)
           if (!rec.bestE1RM || v > rec.bestE1RM.value) rec.bestE1RM = { value: Math.round(v * 10) / 10, set: s, date }
           if (!rec.heaviest || s.weight > rec.heaviest.set.weight) rec.heaviest = { set: s, date }

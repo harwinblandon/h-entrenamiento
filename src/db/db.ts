@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { bodyweightOnDate, fixBallastWorkout } from '../domain/ballast'
 import type { BodyLog, CustomFood, Equipment, FoodLog, Plan, Profile, Recipe, SharedFood, WorkoutLog } from '../domain/types'
 import { DIRTY, REMOTE, setDeleteTracking, setTombstoneHandler, SYNCED_TABLES, syncMiddleware, VERSION, type SyncedTable } from './syncMiddleware'
 
@@ -231,4 +232,22 @@ export async function importData(data: unknown): Promise<number> {
     await db.recipes.bulkPut(b.recipes ?? [])
   })
   return b.profiles.length
+}
+
+/**
+ * Corrige una sola vez las dominadas y fondos registrados con el peso corporal como carga (antes la
+ * app pedía «Peso»): pasa a lastre + peso corporal. Es idempotente; se llama al cargar datos.
+ */
+export async function fixBallastLogs(): Promise<number> {
+  const [profiles, workouts, bodyLogs] = await Promise.all([db.profiles.toArray(), db.workouts.toArray(), db.bodyLogs.toArray()])
+  const fixed: WorkoutLog[] = []
+  for (const w of workouts) {
+    const profile = profiles.find((p) => p.id === w.profileId)
+    if (!profile) continue
+    const logs = bodyLogs.filter((l) => l.profileId === w.profileId)
+    const next = fixBallastWorkout(w, (date) => bodyweightOnDate(logs, profile.weightKg, date))
+    if (next) fixed.push(next)
+  }
+  if (fixed.length) await db.workouts.bulkPut(fixed)
+  return fixed.length
 }

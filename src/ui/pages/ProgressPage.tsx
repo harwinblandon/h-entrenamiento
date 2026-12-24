@@ -29,7 +29,8 @@ const RANGES: { value: Range; label: string }[] = [
 const toT = (date: string) => Date.parse(`${date.slice(0, 10)}T12:00:00`)
 const fmtKg = (n: number) => `${Number(n.toFixed(1))} kg`
 const fmtDate = (date: string) => new Date(toT(date)).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
-const fmtSet = (s: LoggedSet) => `${s.weight > 0 ? `${Number(s.weight.toFixed(2))} kg × ` : ''}${s.reps} reps · RIR ${s.rir}`
+const fmtSet = (s: LoggedSet) =>
+  `${s.weight > 0 ? `${s.bodyweight !== undefined ? 'cuerpo + ' : ''}${Number(s.weight.toFixed(2))} kg × ` : ''}${s.reps} reps · RIR ${s.rir}`
 
 function inRange(date: string, range: Range) {
   return range === 0 || Date.now() - toT(date) <= range * 86_400_000

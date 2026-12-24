@@ -11,6 +11,7 @@ import { useActiveProfile } from '../activeProfile'
 import { useSync } from '../sync'
 import { BackupReminder } from '../components/BackupReminder'
 import { Info } from '../components/Info'
+import { DecimalInput } from '../components/DecimalInput'
 import { CycleComplete } from '../components/CycleComplete'
 import { PlanChangesAlert } from '../components/PlanChangesAlert'
 import { MacroRings } from '../components/MacroRings'
@@ -192,11 +193,11 @@ function BodyLogCard({ profile, logs }: { profile: Profile; logs: BodyLog[] }) {
       <div className="grid-tight">
         <label className="field">
           Peso hoy (kg, en ayunas)
-          <input type="number" inputMode="decimal" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} />
+          <DecimalInput value={weight} onChange={setWeight} />
         </label>
         <label className="field">
           Cintura (cm, opcional)
-          <input type="number" inputMode="decimal" step="0.1" value={waist} onChange={(e) => setWaist(e.target.value)} />
+          <DecimalInput value={waist} onChange={setWaist} />
         </label>
       </div>
       <button className="btn" onClick={save} disabled={weight === '' && waist === ''}>

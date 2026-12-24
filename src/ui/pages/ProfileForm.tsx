@@ -21,6 +21,7 @@ import { LOWER_BODY } from '../../domain/planGenerator'
 import type { Equipment, PinLock, Profile } from '../../domain/types'
 import { EQUIPMENT, MUSCLES } from '../../domain/types'
 import { useActiveProfile } from '../activeProfile'
+import { DecimalNumberInput } from '../components/DecimalInput'
 
 function newProfile(): Profile {
   const ts = new Date().toISOString()
@@ -70,7 +71,6 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 function NumberInput({
   value,
   onChange,
-  step = 1,
   min,
   max,
 }: {
@@ -80,17 +80,7 @@ function NumberInput({
   min?: number
   max?: number
 }) {
-  return (
-    <input
-      type="number"
-      inputMode="decimal"
-      step={step}
-      min={min}
-      max={max}
-      value={value ?? ''}
-      onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
-    />
-  )
+  return <DecimalNumberInput value={value} onChange={onChange} min={min} max={max} />
 }
 
 function ChipSelect({

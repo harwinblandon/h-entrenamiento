@@ -43,7 +43,7 @@ export const EXERCISES: Exercise[] = [
   },
   {
     id: 'dips', name: 'Fondos en paralelas', primary: ['chest'], secondary: ['triceps', 'delts_front'],
-    category: 'compound', pattern: 'dip', equipment: 'dip_station', increment: 2.5, failureSafe: false, fatigue: 2, difficulty: 3,
+    category: 'compound', pattern: 'dip', equipment: 'dip_station', increment: 2.5, failureSafe: false, fatigue: 2, difficulty: 3, ballast: true,
     repRange: [6, 12], loadNote: 'lastre en kg (0 = peso corporal)',
     cues: ['Inclinar el torso hacia delante', 'Bajar solo hasta donde el hombro lo tolere'],
   },
@@ -57,7 +57,7 @@ export const EXERCISES: Exercise[] = [
   // Espalda
   {
     id: 'pull_up', name: 'Dominadas', primary: ['back'], secondary: ['biceps'],
-    category: 'compound', pattern: 'vertical_pull', equipment: 'pullup_bar', increment: 2.5, failureSafe: true, fatigue: 2, difficulty: 3,
+    category: 'compound', pattern: 'vertical_pull', equipment: 'pullup_bar', increment: 2.5, failureSafe: true, fatigue: 2, difficulty: 3, ballast: true,
     loadNote: 'lastre en kg (0 = peso corporal)',
     cues: ['Partir desde brazos extendidos', 'Llevar el pecho hacia la barra'],
   },

@@ -147,6 +147,8 @@ export interface Exercise {
   loadLimited?: boolean
   /** Máquina asistida: más kilos = más fácil; progresa reduciendo la asistencia. */
   assisted?: boolean
+  /** Se hace con el peso del cuerpo; lo que se registra es el lastre añadido. */
+  ballast?: boolean
   /** Cómo progresar cuando no hay carga medible. */
   progressionHint?: string
   cues: string[]
@@ -226,7 +228,10 @@ export interface PlanSnapshot {
 export type Technique = 'stable' | 'deteriorated'
 
 export interface LoggedSet {
+  /** Carga en kg; en ejercicios con lastre (dominadas, fondos), solo el lastre: 0 si no se usa. */
   weight: number
+  /** Peso corporal del día en ejercicios con lastre, para estimar la fuerza con la carga total. */
+  bodyweight?: number
   reps: number
   rir: number
   /** 0 = sin dolor, 10 = máximo */

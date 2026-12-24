@@ -38,6 +38,7 @@ import { mealsLeft, STAPLES, suggestCombos, type SuggestItem } from '../../domai
 import type { CustomFood, FoodLabel, FoodLog, FoodState, Macros, MealSlot, Profile, Recipe, RecipeItem, SharedFood, SharedFoodVersion } from '../../domain/types'
 import { BarcodeScanner } from '../components/BarcodeScanner'
 import { Info } from '../components/Info'
+import { DecimalInput } from '../components/DecimalInput'
 import { MacroRings } from '../components/MacroRings'
 import { useSync } from '../sync'
 
@@ -270,14 +271,12 @@ function EntryEditor({
         {(!hands || unitIdx < 0) && (
           <label className="field" style={{ width: 130 }}>
             Gramos
-            <input
-              type="number"
-              inputMode="decimal"
+            <DecimalInput
               value={unit ? '' : gramsText}
               placeholder={unit ? `${fmtNum(Math.round(grams))} g` : ''}
-              onChange={(e) => {
+              onChange={(t) => {
                 setUnitIdx(-1)
-                setGramsText(e.target.value)
+                setGramsText(t)
               }}
               autoFocus={!hands}
             />
@@ -362,7 +361,7 @@ function EntryEditor({
                 </label>
                 <label className="field" style={{ width: 80 }}>
                   Cantidad
-                  <input type="number" inputMode="decimal" value={fatAmount} onChange={(e) => setFatAmount(e.target.value)} />
+                  <DecimalInput value={fatAmount} onChange={setFatAmount} />
                 </label>
                 <label className="field" style={{ width: 140 }}>
                   Medida
@@ -489,7 +488,7 @@ export function ProductForm({
   const field = (key: keyof typeof v, label: string) => (
     <label className="field">
       {label}
-      <input type="number" inputMode="decimal" value={v[key]} onChange={(e) => setV({ ...v, [key]: e.target.value })} />
+      <DecimalInput value={v[key]} onChange={(t) => setV({ ...v, [key]: t })} />
     </label>
   )
 
@@ -545,7 +544,7 @@ export function ProductForm({
       <div className="grid-tight">
         <label className="field">
           Tamaño de porción (g o ml){basis === '100' && ' — opcional'}
-          <input type="number" inputMode="decimal" value={portionG} onChange={(e) => setPortionG(e.target.value)} />
+          <DecimalInput value={portionG} onChange={setPortionG} />
         </label>
         <label className="field">
           Nombre de la porción (opcional)
@@ -982,12 +981,10 @@ function RecipeBuilder({
           </label>
           <label className="field">
             Peso final cocido (g, opcional)
-            <input
-              type="number"
-              inputMode="decimal"
+            <DecimalInput
               value={cookedG}
               placeholder={items.length ? `Sin pesar: ${r0(weight)} g crudos` : ''}
-              onChange={(e) => setCookedG(e.target.value)}
+              onChange={setCookedG}
             />
             <span className="hint">Olla llena menos olla vacía.</span>
           </label>

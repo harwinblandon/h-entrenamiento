@@ -16,11 +16,13 @@ import {
   warmupSets,
   type SetSuggestion,
 } from '../../domain/progression'
-import { nextSession, type NextSession } from '../../domain/schedule'
+import { usesBallast } from '../../domain/ballast'
+import { nextSession, weightStatus, type NextSession } from '../../domain/schedule'
 import type { LoggedExercise, LoggedSet, Plan, Profile, Technique, WorkoutLog } from '../../domain/types'
 import { useActiveProfile } from '../activeProfile'
 import { CycleComplete } from '../components/CycleComplete'
 import { ExerciseIllustration } from '../components/ExerciseIllustration'
+import { DecimalInput } from '../components/DecimalInput'
 import { Info } from '../components/Info'
 import { RestTimer, type TimerState } from '../components/RestTimer'
 import { loadTimerPrefs, unlockAudio } from '../sound'
@@ -33,28 +35,34 @@ function SetInput({
   entry,
   defaultWeight,
   defaultReps,
+  bodyweight,
   onSubmit,
 }: {
   entry: LoggedExercise
   defaultWeight: number | null
   defaultReps: number
+  /** Peso corporal del día, para los ejercicios con lastre. */
+  bodyweight: number
   onSubmit: (s: LoggedSet) => void
 }) {
-  const loadless = isLoadless(getExercise(entry.exerciseId))
+  const ex = getExercise(entry.exerciseId)
+  const loadless = isLoadless(ex)
+  const ballast = usesBallast(ex)
   const [weight, setWeight] = useState(defaultWeight !== null ? String(defaultWeight) : '')
   const [reps, setReps] = useState(String(defaultReps))
   const [rir, setRir] = useState(String(entry.rirTarget[1]))
   const [pain, setPain] = useState('0')
   const [technique, setTechnique] = useState<Technique>('stable')
-  const valid = weight !== '' && Number(reps) > 0
+  const valid = (weight !== '' || ballast) && Number(reps) > 0
 
   return (
     <div className="stack-sm">
       <div className="set-row">
         <span className="idx">{entry.sets.length + 1}</span>
         <label className="field">
-          {loadless ? 'Lastre (kg)' : 'Peso (kg)'}
-          <input type="number" inputMode="decimal" step="0.5" value={weight} onChange={(e) => setWeight(e.target.value)} />
+          {loadless || ballast ? 'Lastre (kg)' : 'Peso (kg)'}
+          <DecimalInput value={weight} onChange={setWeight} placeholder={ballast ? '0' : undefined} />
+          {ballast && <span className="hint">0 = solo tu peso</span>}
         </label>
         <label className="field">
           Reps
@@ -101,7 +109,8 @@ function SetInput({
         onClick={() => {
           // El toque habilita el sonido del cronómetro que empieza ahora.
           unlockAudio()
-          onSubmit({ weight: Number(weight), reps: Number(reps), rir: Number(rir), pain: Number(pain), technique })
+          const set: LoggedSet = { weight: Number(weight || 0), reps: Number(reps), rir: Number(rir), pain: Number(pain), technique }
+          onSubmit(ballast ? { ...set, bodyweight } : set)
         }}
       >
         Registrar serie
@@ -137,6 +146,10 @@ function ExerciseCard({
   const suggestion: SetSuggestion | undefined = lastSet ? suggestNextSet(lastSet, entry.repRange, entry.rirTarget, ex) : undefined
   const done = entry.stopped || entry.sets.length >= entry.plannedSets
   const subs = substitutesFor(entry.exerciseId, profile.equipment, profile.avoidExerciseIds)
+  const ballast = usesBallast(ex)
+  const bodyLogs = useLiveQuery(() => db.bodyLogs.where('profileId').equals(profile.id).toArray(), [profile.id])
+  const bodyweight = weightStatus(bodyLogs ?? [], profile.weightKg).weightKg
+  const loadLabel = (kg: number) => (ballast ? (kg > 0 ? `Cuerpo + ${fmtKg(kg)}` : 'Peso corporal') : fmtKg(kg))
 
   function logSet(s: LoggedSet) {
     const next = { ...entry, sets: [...entry.sets, s] }
@@ -169,7 +182,7 @@ function ExerciseCard({
         <div className="grid-tight">
           <div className="stat">
             <span className="label">Carga recomendada</span>
-            <span className="value">{isLoadless(ex) ? 'Sin carga' : rec.weight !== null ? fmtKg(rec.weight) : 'Calibrar'}</span>
+            <span className="value">{isLoadless(ex) ? 'Sin carga' : rec.weight !== null ? loadLabel(rec.weight) : ballast ? 'Peso corporal' : 'Calibrar'}</span>
             {ex.loadNote && <span className="sub">{ex.loadNote}</span>}
           </div>
           <div className="stat">
@@ -233,7 +246,7 @@ function ExerciseCard({
               <div className="set-done num" key={i}>
                 <span className="idx muted">{i + 1}</span>
                 <span>
-                  {fmtKg(s.weight)} × {s.reps} · RIR {s.rir}
+                  {s.bodyweight !== undefined ? loadLabel(s.weight) : fmtKg(s.weight)} × {s.reps} · RIR {s.rir}
                   {s.pain > 0 && <span className={`badge ${s.pain >= PAIN_STOP ? 'danger' : 'warn'}`} style={{ marginLeft: 6 }}>Dolor {s.pain}</span>}
                   {s.technique === 'deteriorated' && <span className="badge warn" style={{ marginLeft: 6 }}>Técnica</span>}
                 </span>
@@ -253,7 +266,8 @@ function ExerciseCard({
           <SetInput
             key={`${entry.exerciseId}-${entry.sets.length}`}
             entry={entry}
-            defaultWeight={suggestion?.weight ?? rec.weight ?? (isLoadless(ex) ? 0 : null)}
+            defaultWeight={suggestion?.weight ?? rec.weight ?? (isLoadless(ex) || ballast ? 0 : null)}
+            bodyweight={bodyweight}
             defaultReps={suggestion?.repsTarget[0] ?? rec.repsTarget[0]}
             onSubmit={logSet}
           />
